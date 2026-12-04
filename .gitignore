@@ -1,0 +1,18 @@
+# Backend
+target/
+*.iml
+.idea/
+
+# Frontend
+node_modules/
+.next/
+*.tsbuildinfo
+npm-debug.log*
+
+# Segredos locais
+.env
+.env.local
+
+# Ferramentas locais
+.claude/
+QuestionarioFrontEnd/AGENTS.md
