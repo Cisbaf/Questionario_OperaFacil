@@ -10,6 +10,9 @@ const devOrigins = (process.env.DEV_ORIGINS ?? "")
 const nextConfig: NextConfig = {
   output: "standalone",
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.16.*.*", ...devOrigins],
+  experimental: {
+    agentUpgrade: "security",
+  },
 };
 
 export default nextConfig;
