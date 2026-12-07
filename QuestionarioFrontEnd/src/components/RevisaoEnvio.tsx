@@ -11,7 +11,10 @@ import { BLOCOS, TOTAL_BLOCOS } from "@/lib/blocos";
 import { useCatalogo } from "@/lib/catalogo";
 import { formatarInteiro, formatarReais } from "@/lib/formatters";
 import type { Pendencia, Questionario, Respostas, Totais } from "@/types";
-import { Alert, Box, Button, Card, CircularProgress, Stack, Typography } from "@mui/material";
+import {
+  Alert, Box, Button, Card, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack,
+  Typography,
+} from "@mui/material";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -50,6 +53,7 @@ export default function RevisaoEnvio() {
   const [enviando, setEnviando] = useState(false);
   const [rascunhosLocais, setRascunhosLocais] = useState<number[]>([]);
   const [enviadoAgora, setEnviadoAgora] = useState<Questionario | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
 
   const base = `/questionarios/${encodeURIComponent(uuid)}`;
 
@@ -71,6 +75,7 @@ export default function RevisaoEnvio() {
   useEffect(() => { void carregar(); }, [carregar]);
 
   async function enviar() {
+    setConfirmando(false);
     setEnviando(true);
     setErro("");
     try {
@@ -182,7 +187,7 @@ export default function RevisaoEnvio() {
 
           <Stack direction="row" spacing={1.5} justifyContent="space-between" alignItems="center">
             <Button component={Link} href={`/questionario/${uuid}/${TOTAL_BLOCOS}`}>Anterior</Button>
-            <Button variant="contained" onClick={() => void enviar()} disabled={bloqueado || enviando}
+            <Button variant="contained" onClick={() => setConfirmando(true)} disabled={bloqueado || enviando}
               startIcon={enviando ? <CircularProgress size={16} /> : undefined}>
               Enviar resposta
             </Button>
@@ -191,6 +196,27 @@ export default function RevisaoEnvio() {
             Depois de enviada, a resposta não pode mais ser alterada.
           </Typography>
         </>
+      )}
+
+      {respostas && (
+        <Dialog open={confirmando} onClose={() => setConfirmando(false)} aria-labelledby="titulo-confirmar-envio">
+          <DialogTitle id="titulo-confirmar-envio">Enviar a resposta de {respostas.bloco1.municipio ?? "seu município"}?</DialogTitle>
+          <DialogContent>
+            <DialogContentText component="div">
+              <ul style={{ margin: "0 0 12px", paddingLeft: 20 }}>
+                <li>Adultos: {formatarInteiro(respostas.totais.adultos)}</li>
+                <li>Crianças: {formatarInteiro(respostas.totais.criancas)}</li>
+                <li>Outros procedimentos: {formatarInteiro(respostas.totais.outros)}</li>
+                <li><strong>Total: {formatarInteiro(respostas.totais.total)} pacientes · {formatarReais(respostas.totais.valorTotal)}</strong></li>
+              </ul>
+              Depois de enviada, a resposta não pode mais ser alterada. Confira os números antes de confirmar.
+            </DialogContentText>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setConfirmando(false)}>Voltar e conferir</Button>
+            <Button variant="contained" onClick={() => void enviar()} data-testid="confirmar-envio">Confirmar envio</Button>
+          </DialogActions>
+        </Dialog>
       )}
     </Box>
   );

@@ -76,7 +76,7 @@ export type Totais = {
 };
 
 /** Algo que impede o envio (GET /pendencias). {@code campo} é o caminho do campo dentro do bloco. */
-export type Pendencia = { bloco: number; campo: string; mensagem: string; tipo: "OBRIGATORIO" | "COERENCIA" };
+export type Pendencia = { bloco: number; campo: string; mensagem: string; tipo: "OBRIGATORIO" | "COERENCIA" | "DUPLICIDADE" };
 
 /** GET /respostas: todos os blocos de uma vez (revisão e visualização), com os totais. */
 export type Respostas = {

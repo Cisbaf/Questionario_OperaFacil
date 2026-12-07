@@ -49,6 +49,11 @@ public class ApiExceptionHandler {
         return response(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
     }
 
+    @ExceptionHandler(MuitasRequisicoesException.class)
+    ResponseEntity<ApiErrorResponse> tooManyRequests(MuitasRequisicoesException exception) {
+        return response(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage());
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     ResponseEntity<ApiErrorResponse> notFound(EntityNotFoundException exception) {
         return response(HttpStatus.NOT_FOUND, exception.getMessage());

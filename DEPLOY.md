@@ -53,6 +53,11 @@ Abra `http://IP_DO_SERVIDOR:3003` (ou o endereço do seu proxy). As tabelas são
 - **HTTPS e login do admin:** com `COOKIE_SEGURO=true` o navegador só envia o cookie por HTTPS. Em HTTP puro, use
   `COOKIE_SEGURO=false`, ou (melhor) ponha um proxy reverso com certificado na frente do front e publique a porta como
   `127.0.0.1:3003:3003`.
+- **Limites por IP (login e "Iniciar"):** o backend conta as tentativas pelo IP que o front repassa (o último do
+  cabeçalho `X-Forwarded-For`). Com proxy reverso na frente, configure-o para acrescentar o IP do cliente
+  (`proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` no nginx). Sem proxy, quem acessa a porta 3003
+  direto pode mandar um IP falso; por isso o login também tem um teto geral de erros. O limite de questionários
+  iniciados por IP (20 por hora) muda com a variável `LIMITE_QUESTIONARIOS_POR_HORA`.
 - **`PUBLIC_URL`** precisa ser exatamente o endereço digitado no navegador, senão o CORS do backend recusa chamadas.
 - **Atualizar versão:** `docker compose pull && docker compose up -d` (use `TAG=1.0.1` no `.env` para fixar uma versão).
 - **Backup:** faça dump do banco `opera_facil` do MySQL do servidor; os contêineres não guardam dados.

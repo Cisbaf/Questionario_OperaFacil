@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * Motor de um bloco do questionário: junta o que está no servidor, o rascunho do localStorage e o que a pessoa está
- * digitando. É construído uma vez e reaproveitado pelos 8 blocos; cada bloco só diz como converter seus campos.
+ * digitando. É construído uma vez e reaproveitado pelos 5 blocos; cada bloco só diz como converter seus campos.
  *
  * Regras (ver PLANO, "Desenho do salvamento por bloco"):
  *  - ao digitar, grava no localStorage com debounce de ~500 ms;
@@ -34,6 +34,7 @@ export type OpcoesBloco<T, R extends RespostaDoBloco> = {
 export type Fase = "carregando" | "pronto" | "nao-encontrado" | "erro";
 
 const ATRASO_GRAVACAO_LOCAL_MS = 500;
+const MENSAGEM_CORRIGIR = "Corrija os campos destacados para salvar.";
 
 export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco>(opcoes: OpcoesBloco<T, R>) {
   const { uuid, numero } = opcoes;
@@ -164,7 +165,9 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     const novo = typeof proximo === "function" ? (proximo as (atual: T) => T)(atual) : proximo;
     aplicarValores(novo, true);
     // Validação ao vivo: o erro aparece (e some) enquanto a pessoa digita, sem esperar o "Salvar".
-    setErrosCampos(opcoesRef.current.validar(novo));
+    const erros = opcoesRef.current.validar(novo);
+    setErrosCampos(erros);
+    if (Object.keys(erros).length === 0) setErroSalvar((atual) => (atual === MENSAGEM_CORRIGIR ? "" : atual));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -184,7 +187,7 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     setMostrarErros(true);
     setErrosCampos(erros);
     if (Object.keys(erros).length > 0) {
-      setErroSalvar("Corrija os campos destacados para salvar.");
+      setErroSalvar(MENSAGEM_CORRIGIR);
       return false;
     }
 
@@ -216,7 +219,7 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
         setErrosCampos(error.fields);
         mostrarErrosRef.current = true;
         setMostrarErros(true);
-        setErroSalvar("Corrija os campos destacados para salvar.");
+        setErroSalvar(MENSAGEM_CORRIGIR);
       } else if (error instanceof ApiError && error.status === 409 && error.code === "VERSAO_DESATUALIZADA") {
         setConflito(error.message);
       } else if (error instanceof ApiError && error.status === 404) {
@@ -275,12 +278,19 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     setDecisaoRascunho(null);
   }, [uuid, numero]);
 
+  // As pendências vêm do servidor e descrevem o que estava SALVO. Enquanto a pessoa edita, as que ela já resolveu
+  // na tela somem, para nenhum campo preenchido aparecer como "Informe…". O servidor confere tudo de novo ao salvar.
+  const pendenciasAtuais = useMemo(
+    () => pendencias.filter((p) => !pendenciaResolvidaNaTela(p, valores, sujo)),
+    [pendencias, valores, sujo],
+  );
+
   const errosComPendencias = useMemo(() => {
     if (!mostrarPendencias) return errosCampos;
     const daPendencia: Record<string, string> = {};
-    for (const p of pendencias) daPendencia[p.campo] ??= p.mensagem.replace(/^[\d.]+(, linha \d+)?:\s*/, "");
+    for (const p of pendenciasAtuais) daPendencia[p.campo] ??= p.mensagem.replace(/^[\d.]+(, linha \d+)?:\s*/, "");
     return { ...daPendencia, ...errosCampos };
-  }, [mostrarPendencias, pendencias, errosCampos]);
+  }, [mostrarPendencias, pendenciasAtuais, errosCampos]);
 
   return {
     fase,
@@ -294,7 +304,7 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     erroSalvar,
     // Erros digitados/do servidor sempre mandam; as pendências só preenchem os campos que ainda não têm erro.
     errosCampos: errosComPendencias,
-    pendencias,
+    pendencias: pendenciasAtuais,
     conflito,
     recarregarDoServidor,
     sobrescrever,
@@ -310,4 +320,19 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     salvoEm: servidor.atualizadoEm,
     recarregar: carregar,
   };
+}
+
+/**
+ * Uma pendência de campo obrigatório já foi resolvida no que está na tela? Campo simples: sim, se tem valor. Campo de
+ * linha ("outros[1].procedimento"): depois de editar, as linhas podem ter mudado de lugar, então a pendência só volta
+ * quando o servidor a confirmar no próximo salvamento. Outros tipos (ex.: município já enviado) só o servidor resolve.
+ */
+function pendenciaResolvidaNaTela(p: Pendencia, valores: object | null, sujo: boolean): boolean {
+  if (p.tipo !== "OBRIGATORIO" || !valores) return false;
+  if (p.campo.includes("[")) return sujo;
+  const valor = (valores as Record<string, unknown>)[p.campo];
+  if (valor === null || valor === undefined) return false;
+  if (typeof valor === "string") return valor.trim() !== "";
+  if (Array.isArray(valor)) return valor.length > 0;
+  return true;
 }

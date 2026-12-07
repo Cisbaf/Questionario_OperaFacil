@@ -7,7 +7,6 @@ import questionario.api.dto.*;
 import questionario.domain.Questionario;
 import questionario.repository.*;
 
-import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -74,9 +73,7 @@ public class AdminService {
     }
 
     public static String chave(String municipio) {
-        if (municipio == null) return "";
-        String semAcento = Normalizer.normalize(municipio, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return semAcento.toLowerCase().replaceAll("[^a-z0-9]+", " ").strip();
+        return NomeDeMunicipio.chave(municipio);
     }
 
     private List<Lido> lerTodos() {

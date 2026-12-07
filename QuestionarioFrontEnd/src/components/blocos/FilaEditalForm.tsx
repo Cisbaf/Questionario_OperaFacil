@@ -45,6 +45,9 @@ export function somar(edital: EditalCatalogo, v: FilaValores): { pacientes: numb
   return { pacientes, valor: Math.round(valor * 100) / 100 };
 }
 
+/** Colunas que só aparecem do tablet para cima: no celular a Quantidade precisa caber sem rolar para o lado. */
+const SO_TELA_LARGA = { display: { xs: "none", sm: "table-cell" } } as const;
+
 type Props = { numero: 2 | 3; edital: "adulto" | "pediatrico"; rotuloTotal: string };
 
 /** Blocos 2 e 3: tabela do edital por grupo, só a quantidade é digitada; totais ao vivo. */
@@ -81,14 +84,14 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                 </Typography>
               </Stack>
               <TableContainer>
-                <Table size="small" aria-label={`${g.grupo}: quantidade em fila por procedimento`} sx={{ minWidth: 560 }}>
+                <Table size="small" aria-label={`${g.grupo}: quantidade em fila por procedimento`} sx={{ minWidth: { sm: 560 } }}>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ width: 130 }}>Código SIGTAP</TableCell>
+                      <TableCell sx={{ width: 130, ...SO_TELA_LARGA }}>Código SIGTAP</TableCell>
                       <TableCell>Procedimento</TableCell>
                       <TableCell align="right" sx={{ width: 120 }}>Quantidade</TableCell>
-                      <TableCell align="right" sx={{ width: 130 }}>Valor unitário</TableCell>
-                      <TableCell align="right" sx={{ width: 140 }}>Valor total</TableCell>
+                      <TableCell align="right" sx={{ width: 130, ...SO_TELA_LARGA }}>Valor unitário</TableCell>
+                      <TableCell align="right" sx={{ width: 140, ...SO_TELA_LARGA }}>Valor total</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -99,8 +102,15 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                       const q = numeroOuNulo(texto, "inteiro") ?? 0;
                       return (
                         <TableRow key={p.sigtap} hover>
-                          <TableCell sx={{ color: "text.secondary", fontSize: 13, whiteSpace: "nowrap" }}>{p.sigtapFormatado}</TableCell>
-                          <TableCell>{p.nome}</TableCell>
+                          <TableCell sx={{ color: "text.secondary", fontSize: 13, whiteSpace: "nowrap", ...SO_TELA_LARGA }}>{p.sigtapFormatado}</TableCell>
+                          <TableCell>
+                            {p.nome}
+                            {/* No celular as colunas de código e valores somem; os dados vêm aqui, embaixo do nome. */}
+                            <Typography component="span" variant="caption" color="text.secondary" sx={{ display: { xs: "block", sm: "none" } }}>
+                              {p.sigtapFormatado} · {formatarReais(p.valor)}
+                              {q > 0 && <><br /><Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>Total: {formatarReais(q * p.valor)}</Box></>}
+                            </Typography>
+                          </TableCell>
                           <TableCell align="right">
                             <TextField
                               size="small"
@@ -116,11 +126,11 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                                   "data-testid": `qtd-${p.sigtap}`,
                                 },
                               }}
-                              sx={{ width: 100 }}
+                              sx={{ width: { xs: 84, sm: 100 } }}
                             />
                           </TableCell>
-                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>{formatarReais(p.valor)}</TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap", color: q > 0 ? "text.primary" : "text.disabled" }}>
+                          <TableCell align="right" sx={{ whiteSpace: "nowrap", ...SO_TELA_LARGA }}>{formatarReais(p.valor)}</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap", color: q > 0 ? "text.primary" : "text.disabled", ...SO_TELA_LARGA }}>
                             {formatarReais(q * p.valor)}
                           </TableCell>
                         </TableRow>
@@ -137,14 +147,16 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
               data-testid="totais-do-bloco"
               sx={{
                 position: "sticky", bottom: 0, zIndex: 2, bgcolor: "background.paper", borderTop: 3, borderColor: "secondary.main",
-                py: 1.5, px: 2, display: "flex", justifyContent: "flex-end", gap: 3, flexWrap: "wrap", alignItems: "baseline",
+                py: { xs: 1, sm: 1.5 }, px: { xs: 1, sm: 2 }, display: "flex", justifyContent: { xs: "space-between", sm: "flex-end" },
+                gap: { xs: 1, sm: 3 }, alignItems: "baseline",
               }}
             >
-              <Typography sx={{ fontWeight: 700 }}>
-                {rotuloTotal}: <Box component="span" sx={{ color: "primary.main", fontSize: 20 }}>{formatarInteiro(totais.pacientes)}</Box>
+              <Typography sx={{ fontWeight: 700, fontSize: { xs: 13, sm: 16 } }}>
+                {rotuloTotal}: <Box component="span" sx={{ color: "primary.main", fontSize: { xs: 16, sm: 20 } }}>{formatarInteiro(totais.pacientes)}</Box>
               </Typography>
-              <Typography sx={{ fontWeight: 700 }}>
-                Valor total: <Box component="span" sx={{ color: "primary.main", fontSize: 20 }}>{formatarReais(totais.valor)}</Box>
+              <Typography sx={{ fontWeight: 700, fontSize: { xs: 13, sm: 16 } }}>
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>Valor total: </Box>
+                <Box component="span" sx={{ color: "primary.main", fontSize: { xs: 16, sm: 20 } }}>{formatarReais(totais.valor)}</Box>
               </Typography>
             </Box>
           )}

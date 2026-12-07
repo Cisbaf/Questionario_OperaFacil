@@ -234,4 +234,23 @@ class BlocosApiIntegrationTest {
         mvc.perform(post("/api/questionarios/" + id + "/enviar")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("QUESTIONARIO_ENVIADO"));
     }
+
+    @Test
+    @DisplayName("Município que já enviou: o segundo questionário dele ganha a pendência DUPLICIDADE e não envia")
+    void municipioRepetidoNaoEnviaDuasVezes() throws Exception {
+        String primeiro = iniciar();
+        salvar(primeiro, 1, Respostas.B1.replace("Nova Iguaçu", "Duque de Caxias")).andExpect(status().isOk());
+        mvc.perform(post("/api/questionarios/" + primeiro + "/enviar")).andExpect(status().isOk());
+
+        String segundo = iniciar();
+        salvar(segundo, 1, Respostas.B1.replace("Nova Iguaçu", "Duque de Caxias")).andExpect(status().isOk());
+        mvc.perform(get("/api/questionarios/" + segundo + "/pendencias")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tipo").value("DUPLICIDADE"))
+                .andExpect(jsonPath("$[0].campo").value("municipio"));
+        mvc.perform(post("/api/questionarios/" + segundo + "/enviar")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ENVIO_INCOMPLETO"))
+                .andExpect(jsonPath("$.fields['bloco1.municipio']").exists());
+        // O que já foi enviado não ganha pendência por causa do segundo.
+        mvc.perform(get("/api/questionarios/" + primeiro + "/pendencias")).andExpect(jsonPath("$", hasSize(0)));
+    }
 }

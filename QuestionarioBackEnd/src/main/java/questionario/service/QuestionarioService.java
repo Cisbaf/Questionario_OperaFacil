@@ -25,8 +25,8 @@ public class QuestionarioService {
     private final BlocoConteudoRepository blocosJson;
 
     /**
-     * Cria um questionário vazio no levantamento aberto. Não há checagem de município repetido: a equipe do CISBAF vê
-     * os repetidos na lista do admin e decide qual vale.
+     * Cria um questionário vazio no levantamento aberto. O município ainda não é conhecido aqui: a trava de município
+     * repetido fica no envio (EnvioService), e a lista do admin marca os rascunhos repetidos.
      */
     @Transactional
     public Questionario iniciar() {

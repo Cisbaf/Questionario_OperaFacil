@@ -1,5 +1,6 @@
 package questionario.security;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -38,8 +39,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, String>> entrar(@Valid @RequestBody LoginRequest request) {
-        String email = login.entrar(request.email(), request.senha());
+    public ResponseEntity<Map<String, String>> entrar(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        String email = login.entrar(request.email(), request.senha(), IpDoCliente.de(http));
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie(jwt.gerar(email), jwt.duracao()).toString())
                 .body(Map.of("email", email));

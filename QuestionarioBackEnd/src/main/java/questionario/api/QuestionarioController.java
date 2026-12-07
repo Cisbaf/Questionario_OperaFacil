@@ -1,5 +1,6 @@
 package questionario.api;
 
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +11,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import questionario.api.dto.QuestionarioResponse;
 import questionario.domain.Questionario;
+import questionario.security.IpDoCliente;
+import questionario.security.LimiteDeCriacao;
 import questionario.service.QuestionarioService;
 
 @RestController
@@ -18,11 +21,16 @@ import questionario.service.QuestionarioService;
 public class QuestionarioController {
 
     private final QuestionarioService service;
+    private final LimiteDeCriacao limite;
 
-    /** Cria um questionário vazio e devolve o publicId (o link é montado pelo front). 409 se não houver levantamento aberto. */
+    /**
+     * Cria um questionário vazio e devolve o publicId (o link é montado pelo front). 409 se não houver levantamento
+     * aberto; 429 se o mesmo IP já iniciou questionários demais na última hora (ver LimiteDeCriacao).
+     */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public QuestionarioResponse iniciar() {
+    public QuestionarioResponse iniciar(HttpServletRequest request) {
+        limite.registrar(IpDoCliente.de(request));
         return resposta(service.iniciar());
     }
 

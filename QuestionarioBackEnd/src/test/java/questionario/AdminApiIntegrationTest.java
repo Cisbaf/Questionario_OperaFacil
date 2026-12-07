@@ -366,7 +366,7 @@ class AdminApiIntegrationTest {
     @DisplayName("PDF de um município e consolidado: application/pdf, paisagem, com título e tabelas; sem login dá 401")
     void pdf() throws Exception {
         String id = iniciar();
-        preencherTudo(id, "Japeri");
+        preencherTudo(id, "Queimados"); // outro município: o mesmo município não envia duas vezes
         enviar(id);
         mvc.perform(get("/api/admin/questionarios/" + id + "/pdf")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/questionarios/pdf")).andExpect(status().isUnauthorized());
@@ -374,19 +374,19 @@ class AdminApiIntegrationTest {
 
         byte[] um = comToken(get("/api/admin/questionarios/" + id + "/pdf"), token).andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/pdf"))
-                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.containsString("opera-facil-japeri-")))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.containsString("opera-facil-queimados-")))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(um, 0, 5, java.nio.charset.StandardCharsets.ISO_8859_1)).isEqualTo("%PDF-");
         try (var leitor = new com.lowagie.text.pdf.PdfReader(um)) {
             assertThat(leitor.getPageSize(1).getWidth()).as("PDF em paisagem").isGreaterThan(leitor.getPageSize(1).getHeight());
         }
-        assertThat(pdfTexto(um)).contains("Japeri").contains("Colecistectomia").contains("R$ 42.786,90")
+        assertThat(pdfTexto(um)).contains("Queimados").contains("Colecistectomia").contains("R$ 42.786,90")
                 .contains("Artroplastia de joelho");
 
         byte[] todos = comToken(get("/api/admin/questionarios/pdf?status=TODOS"), token).andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.containsString("opera-facil-consolidado-todos.pdf")))
                 .andReturn().getResponse().getContentAsByteArray();
-        assertThat(pdfTexto(todos)).contains("consolidado da fila").contains("Japeri");
+        assertThat(pdfTexto(todos)).contains("consolidado da fila").contains("Queimados");
         comToken(get("/api/admin/questionarios/pdf?status=INVENTADO"), token).andExpect(status().isBadRequest());
         comToken(get("/api/admin/questionarios/nao-existe/pdf"), token).andExpect(status().isNotFound());
     }

@@ -18,6 +18,10 @@ export async function proxyFetch(req: Request, segments: string[]) {
     const contentType = req.headers.get("content-type");
     if (contentType) headers.set("Content-Type", contentType);
     if (token) headers.set("Authorization", `Bearer ${token}`);
+    // IP do cliente, para os limites de tentativas do backend (login e "Iniciar"). Vale o último da lista: é o que o
+    // proxy reverso da frente acrescentou (ou, sem proxy, o que o próprio Next preencheu com o endereço da conexão).
+    const ipCliente = req.headers.get("x-forwarded-for")?.split(",").pop()?.trim();
+    if (ipCliente) headers.set("X-Forwarded-For", ipCliente);
 
     const hasBody = !["GET", "HEAD"].includes(req.method);
     const response = await fetch(`${backendUrl}/${path}${incomingUrl.search}`, {
