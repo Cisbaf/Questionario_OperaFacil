@@ -12,6 +12,8 @@ npm-debug.log*
 # Segredos locais
 .env
 .env.local
+# Perfil dev com as senhas locais (o modelo e o application-dev.properties.example)
+QuestionarioBackEnd/src/main/resources/application-dev.properties
 
 # Ferramentas locais
 .claude/

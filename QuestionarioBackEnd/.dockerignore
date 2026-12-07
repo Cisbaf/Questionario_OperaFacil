@@ -5,3 +5,6 @@ target
 .vscode
 .env
 Dockerfile
+# Senhas locais do perfil dev nunca entram na imagem (a imagem roda com o perfil prod)
+src/main/resources/application-dev.properties
+src/main/resources/application-dev.properties.example

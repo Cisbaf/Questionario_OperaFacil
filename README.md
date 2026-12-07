@@ -44,6 +44,8 @@ tabela.
 
    ```bash
    cd QuestionarioBackEnd
+   cp src/main/resources/application-dev.properties.example src/main/resources/application-dev.properties
+   # edite o arquivo: senha do MySQL local, senha do admin e um segredo de JWT (openssl rand -base64 48)
    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn spring-boot:run
    JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 mvn test
    ```
@@ -57,7 +59,8 @@ tabela.
    npm run dev
    ```
 
-Abra `http://localhost:3003`. Admin: `http://localhost:3003/login` (usuário de desenvolvimento em
-`application-dev.properties`). Swagger (só em dev): `http://localhost:8083/swagger-ui/index.html`.
+Abra `http://localhost:3003`. Admin: `http://localhost:3003/login`, com o e-mail e a senha que você pôs no seu
+`application-dev.properties`. Esse arquivo fica fora do Git e da imagem Docker, e fora da produção o backend só aceita
+conexão do próprio computador. Swagger (só em dev): `http://localhost:8083/swagger-ui/index.html`.
 
 Implantação com Docker: veja [`DEPLOY.md`](DEPLOY.md).
