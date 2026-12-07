@@ -30,7 +30,7 @@ Depois vem a revisão com os totais (adultos, crianças, outros, total e valores
 |---|---|
 | Procedimentos, códigos SIGTAP e valores dos editais | `QuestionarioBackEnd/.../domain/catalogo/Catalogo.java` (única fonte; o front lê pela API `/api/catalogo`) |
 | Lista de municípios | variável `LEVANTAMENTO_MUNICIPIOS` (separados por vírgula); padrão em `LevantamentoProperties.java` |
-| Título, chamada, prazo e contato da capa | variáveis `LEVANTAMENTO_*` (veja o `.env.example`) |
+| Título e chamada da capa; prazo e contato (opcionais, só aparecem se preenchidos) | variáveis `LEVANTAMENTO_*` (veja o `.env.example`) |
 | Opções de "Fonte da informação" | enum `FonteInformacao.java` e `lib/rotulos.ts` (os dois) |
 
 O mesmo SIGTAP pode existir nos dois editais com valores diferentes (ex.: postectomia), por isso cada edital tem a sua

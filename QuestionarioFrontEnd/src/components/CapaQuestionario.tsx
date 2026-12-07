@@ -1,4 +1,4 @@
-import { A_DEFINIR, formatarData } from "@/lib/formatters";
+import { formatarData } from "@/lib/formatters";
 import type { Levantamento } from "@/types";
 import { Box, Paper, Typography } from "@mui/material";
 
@@ -21,30 +21,28 @@ export function CabecalhoDoQuestionario({ levantamento }: { levantamento: Levant
   );
 }
 
-function Campo({ rotulo, valor }: { rotulo: string; valor: string | null }) {
+function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <Box>
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>
         {rotulo}
       </Typography>
-      <Typography sx={valor ? undefined : { color: "text.disabled", fontStyle: "italic" }}>
-        {valor ?? A_DEFINIR}
-      </Typography>
+      <Typography>{valor}</Typography>
     </Box>
   );
 }
 
+/** Prazo e contato são opcionais: o quadro só aparece se a equipe preencher algum (LEVANTAMENTO_PRAZO_DEVOLUCAO / _ENVIAR_PARA). */
 export function QuadroDeDatas({ levantamento }: { levantamento: Levantamento }) {
+  const prazo = formatarData(levantamento.prazoDevolucao);
+  const contato = levantamento.enviarPara;
+  if (!prazo && !contato) return null;
   return (
     <Paper variant="outlined" sx={{ p: 2.5, mb: 3 }}>
-      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(3, 1fr)" } }}>
-        <Campo rotulo="Edição" valor={levantamento.chamada} />
-        <Campo rotulo="Prazo de resposta" valor={formatarData(levantamento.prazoDevolucao)} />
-        <Campo rotulo="Dúvidas (Diretoria Técnica)" valor={levantamento.enviarPara} />
+      <Box sx={{ display: "grid", gap: 2.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+        {prazo && <Campo rotulo="Prazo de resposta" valor={prazo} />}
+        {contato && <Campo rotulo="Dúvidas (Diretoria Técnica)" valor={contato} />}
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontStyle: "italic" }}>
-        Campos a serem definidos pela equipe técnica antes do envio.
-      </Typography>
     </Paper>
   );
 }
