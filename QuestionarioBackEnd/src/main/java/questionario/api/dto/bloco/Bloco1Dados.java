@@ -32,6 +32,9 @@ public record Bloco1Dados(
         Long version,
         LocalDateTime atualizadoEm) implements BlocoDados<Bloco1Dados> {
 
+    /** A fila é de agora: data de referência mais antiga que isso é erro de digitação. */
+    static final int ANOS_DATA_REFERENCIA = 2;
+
     public static Bloco1Dados vazio() {
         return new Bloco1Dados(null, null, null, null, null, null, null, null, null, null);
     }
@@ -54,6 +57,8 @@ public record Bloco1Dados(
     public void validarRegras() {
         Map<String, String> erros = new LinkedHashMap<>();
         Normaliza.naoFutura(erros, "dataReferencia", dataReferencia);
+        Normaliza.naoAntiga(erros, "dataReferencia", dataReferencia, ANOS_DATA_REFERENCIA);
+        Normaliza.telefoneComDdd(erros, "telefone", telefone);
         Normaliza.lancarSeHouver(erros);
     }
 

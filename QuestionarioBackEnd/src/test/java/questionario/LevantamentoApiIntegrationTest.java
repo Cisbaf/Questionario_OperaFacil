@@ -39,7 +39,7 @@ class LevantamentoApiIntegrationTest {
                 .andExpect(jsonPath("$.prazoDevolucao").value("2026-12-20"))
                 .andExpect(jsonPath("$.enviarPara").value("diretoriatec@cisbaf.org.br"))
                 // Sem vazios nem repetidos, na ordem escrita.
-                .andExpect(jsonPath("$.municipios.length()").value(7))
+                .andExpect(jsonPath("$.municipios.length()").value(9))
                 .andExpect(jsonPath("$.municipios[0]").value("Nova Iguaçu"))
                 .andExpect(jsonPath("$.municipios[1]").value("Mesquita"))
                 .andExpect(jsonPath("$.municipios[2]").value("Japeri"));

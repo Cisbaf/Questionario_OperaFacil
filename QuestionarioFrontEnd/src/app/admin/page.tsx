@@ -11,10 +11,12 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Menu, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
-  TableRow, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
+  TablePagination, TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from "@mui/material";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+
+const semAcento = (texto: string) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const FILTROS: { valor: FiltroStatus; rotulo: string }[] = [
   { valor: "TODOS", rotulo: "Todos" },
@@ -39,6 +41,9 @@ export default function AdminPage() {
   const [excluindo, setExcluindo] = useState<AdminResumo | null>(null);
   const [apagando, setApagando] = useState(false);
   const [menuConsolidado, setMenuConsolidado] = useState<HTMLElement | null>(null);
+  const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(0);
+  const [porPagina, setPorPagina] = useState(25);
 
   const tratar = useCallback((e: unknown) => {
     if (e instanceof ApiError && e.status === 401) sessaoExpirou();
@@ -83,6 +88,15 @@ export default function AdminPage() {
       setApagando(false);
     }
   }
+
+  // Busca por município (sem acento e sem diferença de maiúscula) e paginação, feitas aqui: a lista é pequena.
+  const filtrada = useMemo(() => {
+    const termo = semAcento(busca.trim());
+    const itens = lista ?? [];
+    return termo === "" ? itens : itens.filter((q) => semAcento(q.municipio ?? "(sem município)").includes(termo));
+  }, [lista, busca]);
+  const paginaAtual = Math.min(pagina, Math.max(0, Math.ceil(filtrada.length / porPagina) - 1));
+  const visiveis = filtrada.slice(paginaAtual * porPagina, (paginaAtual + 1) * porPagina);
 
   const resumo = useMemo(() => {
     const itens = lista ?? [];
@@ -129,6 +143,8 @@ export default function AdminPage() {
         <ToggleButtonGroup exclusive size="small" value={filtro} onChange={(_, v: FiltroStatus | null) => v && setFiltro(v)} aria-label="Filtro por situação">
           {FILTROS.map((f) => <ToggleButton key={f.valor} value={f.valor}>{f.rotulo}</ToggleButton>)}
         </ToggleButtonGroup>
+        <TextField size="small" label="Buscar município" value={busca} sx={{ minWidth: 220 }}
+          onChange={(e) => { setBusca(e.target.value); setPagina(0); }} slotProps={{ htmlInput: { "data-testid": "busca-municipio" } }} />
         {resumo.repetidos > 0 && <Chip color="warning" size="small" label={`${resumo.repetidos} com município repetido`} />}
         {resumo.semMunicipio > 0 && <Chip color="warning" size="small" variant="outlined" label={`${resumo.semMunicipio} sem município`} />}
       </Stack>
@@ -155,10 +171,12 @@ export default function AdminPage() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {lista.length === 0 && (
-                <TableRow><TableCell colSpan={11} align="center" sx={{ py: 5, color: "text.secondary" }}>Nenhuma resposta neste filtro.</TableCell></TableRow>
+              {filtrada.length === 0 && (
+                <TableRow><TableCell colSpan={11} align="center" sx={{ py: 5, color: "text.secondary" }}>
+                  {busca.trim() ? `Nenhum município com "${busca.trim()}" neste filtro.` : "Nenhuma resposta neste filtro."}
+                </TableCell></TableRow>
               )}
-              {lista.map((q) => (
+              {visiveis.map((q) => (
                 <TableRow key={q.publicId} hover data-testid={`linha-${q.publicId}`}>
                   <TableCell>
                     <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
@@ -204,6 +222,19 @@ export default function AdminPage() {
               ))}
             </TableBody>
           </Table>
+          {filtrada.length > 10 && (
+            <TablePagination
+              component="div"
+              count={filtrada.length}
+              page={paginaAtual}
+              onPageChange={(_, p) => setPagina(p)}
+              rowsPerPage={porPagina}
+              onRowsPerPageChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(0); }}
+              rowsPerPageOptions={[10, 25, 50, 100]}
+              labelRowsPerPage="Por página"
+              labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+            />
+          )}
         </TableContainer>
       )}
 

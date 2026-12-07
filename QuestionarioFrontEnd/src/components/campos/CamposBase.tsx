@@ -2,14 +2,14 @@
 
 import { hojeIso, mesAtualIso } from "@/lib/datas";
 import { filtrarNumero, type TipoNumero } from "@/lib/numeros";
-import { campoVisivel, filtrarDigitacao, type CampoSpec, type Linha } from "@/lib/tabelas";
+import { campoVisivel, filtrarDigitacao, linhaEstaVazia, mascararSigtap, type CampoSpec, type Linha } from "@/lib/tabelas";
 import {
   Alert, Box, Button, Card, Checkbox, FormControl, FormControlLabel, FormGroup, FormHelperText, FormLabel, IconButton,
-  MenuItem, Radio, RadioGroup, Stack, TextField, Typography,
+  MenuItem, Radio, RadioGroup, Snackbar, Stack, TextField, Typography,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import AddIcon from "@mui/icons-material/Add";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 export function Secao({ id, titulo, ajuda, nota, children }: { id: string; titulo: string; ajuda?: string; nota?: string; children: ReactNode }) {
   return (
@@ -168,27 +168,46 @@ function CampoDaLinha({ c, linha, onChange, erro, desabilitado }: {
         onChange={(e) => onChange(c.nome, e.target.value)} />
     );
   }
-  const numerico = c.tipo === "inteiro" || c.tipo === "decimal" || c.tipo === "dinheiro" || c.tipo === "sigtap" || c.tipo === "cnes";
+  if (c.tipo === "sigtap") {
+    return (
+      <TextField
+        {...comum}
+        value={mascararSigtap(linha[c.nome] ?? "")}
+        placeholder="00.00.00.000-0"
+        onChange={(e) => onChange(c.nome, filtrarDigitacao(c, e.target.value))}
+        slotProps={{ htmlInput: { maxLength: 14, inputMode: "numeric" } }}
+      />
+    );
+  }
+  const numerico = c.tipo === "inteiro" || c.tipo === "decimal" || c.tipo === "dinheiro" || c.tipo === "cnes";
   return (
     <TextField
       {...comum}
       onChange={(e) => onChange(c.nome, filtrarDigitacao(c, e.target.value))}
-      slotProps={{ htmlInput: { maxLength: c.max, inputMode: numerico ? (c.tipo === "inteiro" || c.tipo === "sigtap" || c.tipo === "cnes" ? "numeric" : "decimal") : "text" } }}
+      slotProps={{ htmlInput: { maxLength: c.max, inputMode: numerico ? (c.tipo === "inteiro" || c.tipo === "cnes" ? "numeric" : "decimal") : "text" } }}
     />
   );
 }
 
 const GRADE = { display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr 1fr 1fr" } } as const;
 
-function CamposDaLinha({ specs, linha, chave, prefixo, erros, onChange, desabilitado }: {
+function CamposDaLinha({ specs, linha, chave, prefixo, erros, onChange, desabilitado, rotuloDaLinha }: {
   specs: readonly CampoSpec[]; linha: Linha; chave?: string; prefixo: string; erros: Record<string, string>;
   onChange: (nome: string, v: string) => void; desabilitado?: boolean;
+  /** "Procedimento 2": tirado do começo da mensagem, que já aparece dentro do cartão com esse título. */
+  rotuloDaLinha?: string;
 }) {
+  const erroDe = (nome: string) => {
+    const erro = erros[`${prefixo}.${nome}`];
+    if (!erro || !rotuloDaLinha || !erro.startsWith(`${rotuloDaLinha}: `)) return erro;
+    const resto = erro.slice(rotuloDaLinha.length + 2);
+    return resto.charAt(0).toUpperCase() + resto.slice(1);
+  };
   return (
     <Box sx={GRADE}>
       {specs.filter((c) => campoVisivel(c, linha, chave)).map((c) => (
         <Box key={c.nome} sx={c.largo ? { gridColumn: { sm: "1 / -1" } } : undefined}>
-          <CampoDaLinha c={c} linha={linha} onChange={onChange} erro={erros[`${prefixo}.${c.nome}`]} desabilitado={desabilitado} />
+          <CampoDaLinha c={c} linha={linha} onChange={onChange} erro={erroDe(c.nome)} desabilitado={desabilitado} />
         </Box>
       ))}
     </Box>
@@ -203,6 +222,22 @@ export function TabelaDinamica({ nome, titulo, specs, linhas, onChange, limite, 
   const mudar = (i: number, campo: string, valor: string) =>
     onChange(linhas.map((l, j) => (j === i ? { ...l, [campo]: valor } : l)));
   const vazia = Object.fromEntries(specs.map((c) => [c.nome, ""]));
+  // Última linha removida, para o "Desfazer" do aviso (remover não pede confirmação, mas dá para voltar atrás).
+  const [removida, setRemovida] = useState<{ linha: Linha; indice: number } | null>(null);
+
+  function remover(i: number) {
+    if (!linhaEstaVazia(linhas[i])) setRemovida({ linha: linhas[i], indice: i });
+    onChange(linhas.length === 1 ? [{ ...vazia }] : linhas.filter((_, j) => j !== i));
+  }
+
+  function desfazer() {
+    if (!removida) return;
+    const base = linhas.length === 1 && linhaEstaVazia(linhas[0]) ? [] : linhas;
+    const indice = Math.min(removida.indice, base.length);
+    onChange([...base.slice(0, indice), removida.linha, ...base.slice(indice)]);
+    setRemovida(null);
+  }
+
   return (
     <Stack spacing={2}>
       {erros[nome] && <Alert severity="error">{erros[nome]}</Alert>}
@@ -213,13 +248,13 @@ export function TabelaDinamica({ nome, titulo, specs, linhas, onChange, limite, 
             <IconButton
               aria-label={`Remover ${titulo.toLowerCase()} ${i + 1}`}
               disabled={desabilitado}
-              onClick={() => onChange(linhas.length === 1 ? [{ ...vazia }] : linhas.filter((_, j) => j !== i))}
+              onClick={() => remover(i)}
             >
               <DeleteOutlineIcon />
             </IconButton>
           </Stack>
           <CamposDaLinha specs={specs} linha={linha} prefixo={`${nome}[${i}]`} erros={erros}
-            onChange={(c, v) => mudar(i, c, v)} desabilitado={desabilitado} />
+            onChange={(c, v) => mudar(i, c, v)} desabilitado={desabilitado} rotuloDaLinha={`${titulo} ${i + 1}`} />
         </Card>
       ))}
       {avisos && avisos.length > 0 && (
@@ -235,6 +270,13 @@ export function TabelaDinamica({ nome, titulo, specs, linhas, onChange, limite, 
         </Button>
         {linhas.length >= limite && <FormHelperText>Limite de {limite} linhas.</FormHelperText>}
       </Box>
+      <Snackbar
+        open={removida !== null}
+        autoHideDuration={8000}
+        onClose={(_, motivo) => motivo !== "clickaway" && setRemovida(null)}
+        message={removida ? `${titulo} ${removida.indice + 1} removido${removida.linha.procedimento ? `: ${removida.linha.procedimento}` : ""}` : ""}
+        action={<Button color="secondary" size="small" onClick={desfazer}>Desfazer</Button>}
+      />
     </Stack>
   );
 }

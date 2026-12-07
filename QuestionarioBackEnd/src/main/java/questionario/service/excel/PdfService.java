@@ -16,6 +16,8 @@ import com.lowagie.text.pdf.PdfWriter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import questionario.domain.enums.StatusQuestionario;
+import questionario.exception.ConflictException;
 import questionario.service.AdminService;
 import questionario.service.FiltroStatus;
 import questionario.service.excel.ExcelService.Arquivo;
@@ -43,9 +45,19 @@ public class PdfService {
         return gerar(Documentos.porMunicipio(admin.ler(publicId)));
     }
 
+    /** Comprovante público de uma resposta ENVIADA (quem tem o link). Rascunho dá 409: ainda não há o que comprovar. */
+    @Transactional(readOnly = true)
+    public Arquivo comprovante(String publicId) {
+        AdminService.Lido lido = admin.ler(publicId);
+        if (lido.questionario().getStatus() != StatusQuestionario.ENVIADO) {
+            throw new ConflictException("O comprovante fica disponível depois do envio");
+        }
+        return gerar(Documentos.comprovante(lido));
+    }
+
     @Transactional(readOnly = true)
     public Arquivo consolidado(FiltroStatus filtro) {
-        return gerar(Documentos.consolidado(admin.lerPara(filtro), admin.municipiosRepetidos(), filtro.name()));
+        return gerar(Documentos.consolidado(admin.lerPara(filtro), admin.municipiosRepetidos(), filtro.name()).paraPdf());
     }
 
     private Arquivo gerar(Documentos doc) {
@@ -67,7 +79,7 @@ public class PdfService {
 
             for (Tabela t : doc.tabelas()) {
                 Paragraph titulo = new Paragraph(t.aba(), FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, DESTAQUE));
-                titulo.setSpacingBefore(12);
+                titulo.setSpacingBefore(14);
                 titulo.setSpacingAfter(4);
                 titulo.setKeepTogether(true);
                 pdf.add(titulo);
@@ -86,6 +98,8 @@ public class PdfService {
         PdfPTable tabela = new PdfPTable(n);
         tabela.setWidthPercentage(100);
         tabela.setHeaderRows(1);
+        // Sem este respiro a tabela sobe por cima da parte de baixo do título dela.
+        tabela.setSpacingBefore(6);
         try {
             tabela.setWidths(larguras(t, n));
         } catch (DocumentException e) {
@@ -126,7 +140,10 @@ public class PdfService {
     private static float[] larguras(Tabela t, int n) {
         float[] w = new float[n];
         for (int c = 0; c < n; c++) {
-            int maior = Math.min(t.colunas().get(c).length(), 14);
+            // Nenhuma coluna mais estreita que a maior palavra do cabeçalho: senão "Município" quebra em "Municípi/o".
+            int palavra = 0;
+            for (String p : t.colunas().get(c).split("\\s+")) palavra = Math.max(palavra, p.length());
+            int maior = Math.max(palavra + 1, Math.min(t.colunas().get(c).length(), 14));
             long soma = 0;
             for (List<Object> linha : t.linhas()) {
                 soma += c < linha.size() ? Formato.valor(linha.get(c)).length() : 0;

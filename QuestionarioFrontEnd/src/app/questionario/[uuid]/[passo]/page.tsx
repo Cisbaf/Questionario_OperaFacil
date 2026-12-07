@@ -1,31 +1,15 @@
-"use client";
+import PassoDoQuestionario from "@/components/PassoDoQuestionario";
+import { BLOCOS, interpretarPasso } from "@/lib/blocos";
+import type { Metadata } from "next";
 
-import Bloco1Form from "@/components/blocos/Bloco1Form";
-import Bloco2Form from "@/components/blocos/Bloco2Form";
-import Bloco3Form from "@/components/blocos/Bloco3Form";
-import Bloco4Form from "@/components/blocos/Bloco4Form";
-import Bloco5Form from "@/components/blocos/Bloco5Form";
-import RevisaoEnvio from "@/components/RevisaoEnvio";
-import { interpretarPasso } from "@/lib/blocos";
-import { Alert, Button } from "@mui/material";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+/** Título da aba por passo ("Parte 2: Adultos · Opera Fácil"): com várias abas abertas, cada uma diz onde está. */
+export async function generateMetadata({ params }: { params: Promise<{ passo: string }> }): Promise<Metadata> {
+  const passo = interpretarPasso((await params).passo);
+  if (passo === null) return { title: "Passo não encontrado" };
+  if (typeof passo === "number") return { title: `Parte ${passo}: ${BLOCOS[passo - 1].titulo.split(" (")[0]}` };
+  return { title: "Revisão e envio" };
+}
 
 export default function PassoPage() {
-  const { uuid, passo } = useParams<{ uuid: string; passo: string }>();
-  const atual = interpretarPasso(passo);
-
-  if (atual === null) {
-    return (
-      <Alert severity="warning" action={<Button component={Link} href={`/questionario/${uuid}/1`} color="inherit" size="small">Ir à parte 1</Button>}>
-        Passo não encontrado.
-      </Alert>
-    );
-  }
-  if (atual === 1) return <Bloco1Form key={uuid} />;
-  if (atual === 2) return <Bloco2Form key={uuid} />;
-  if (atual === 3) return <Bloco3Form key={uuid} />;
-  if (atual === 4) return <Bloco4Form key={uuid} />;
-  if (atual === 5) return <Bloco5Form key={uuid} />;
-  return <RevisaoEnvio key={uuid} />;
+  return <PassoDoQuestionario />;
 }

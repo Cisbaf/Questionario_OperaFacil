@@ -7,10 +7,13 @@ import { useQuestionario } from "@/components/QuestionarioContext";
 import type { useBlocoQuestionario } from "@/hooks/useBlocoQuestionario";
 import { BLOCOS, PASSO_REVISAO, TOTAL_BLOCOS } from "@/lib/blocos";
 import type { RespostaDoBloco } from "@/types";
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { registrarGuardaDeSaida } from "@/lib/saida";
+import {
+  Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack, Typography,
+} from "@mui/material";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 /**
  * O que a moldura precisa do motor. Fica de fora tudo que depende dos campos do bloco (alterar, os valores
@@ -49,6 +52,35 @@ export default function BlocoLayout({ numero, motor, children }: Props) {
     window.addEventListener("opf:salvar", aoPedir);
     return () => window.removeEventListener("opf:salvar", aoPedir);
   }, [salvarBloco, enviado]);
+
+  // Trocar de parte (menu, etapas, Anterior) com alterações não salvas: pergunta antes de sair.
+  const [destino, setDestino] = useState<string | null>(null);
+  const [salvandoParaSair, setSalvandoParaSair] = useState(false);
+  const sujo = motor.sujo && !enviado;
+  useEffect(() => {
+    if (!sujo) return;
+    return registrarGuardaDeSaida((d) => {
+      if (d === window.location.pathname) return true;
+      setDestino(d);
+      return false;
+    });
+  }, [sujo]);
+
+  async function salvarESair() {
+    if (!destino) return;
+    setSalvandoParaSair(true);
+    const ok = await motor.salvar();
+    setSalvandoParaSair(false);
+    const indo = destino;
+    setDestino(null);
+    if (ok) router.push(indo);
+  }
+
+  function sairSemSalvar() {
+    const indo = destino;
+    setDestino(null);
+    if (indo) router.push(indo);
+  }
 
   /** Recarrega o bloco e, junto, a situação dos blocos do Stepper (o servidor pode ter voltado). */
   function tentarDeNovo() {
@@ -162,8 +194,28 @@ export default function BlocoLayout({ numero, motor, children }: Props) {
         />
       )}
 
+      <Dialog open={destino !== null} onClose={() => !salvandoParaSair && setDestino(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Sair sem salvar esta parte?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Há alterações não salvas na parte {numero}. Elas ficam guardadas neste navegador, mas só contam para o envio
+            depois de salvas.
+          </DialogContentText>
+          {motor.erroSalvar && <Alert severity="error" sx={{ mt: 2 }}>{motor.erroSalvar}</Alert>}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2, flexWrap: "wrap", gap: 1 }}>
+          <Button onClick={() => setDestino(null)} disabled={salvandoParaSair}>Continuar aqui</Button>
+          <Button onClick={sairSemSalvar} disabled={salvandoParaSair}>Sair sem salvar</Button>
+          <Button variant="contained" onClick={() => void salvarESair()} disabled={salvandoParaSair}
+            startIcon={salvandoParaSair ? <CircularProgress size={16} /> : undefined}>
+            Salvar e sair
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {motor.conflito && (
         <ConflitoVersaoDialog
+          servidor={motor.versaoDoServidor}
           onRecarregar={() => void motor.recarregarDoServidor()}
           onSobrescrever={() => void motor.sobrescrever()}
           onDecidirDepois={motor.dispensarConflito}

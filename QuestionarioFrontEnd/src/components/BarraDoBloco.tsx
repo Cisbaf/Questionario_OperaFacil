@@ -3,6 +3,7 @@
 import { TOTAL_BLOCOS } from "@/lib/blocos";
 import { formatarDataHora } from "@/lib/formatters";
 import { Alert, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { segurarLink } from "@/lib/saida";
 import Link from "next/link";
 
 type Props = {
@@ -43,7 +44,7 @@ export default function BarraDoBloco({ uuid, numero, salvando, sujo, semArmazena
           {situacao}
         </Typography>
         <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
-          {anterior ? <Button component={Link} href={anterior}>Anterior</Button> : <Button disabled>Anterior</Button>}
+          {anterior ? <Button component={Link} href={anterior} onClick={segurarLink(anterior)}>Anterior</Button> : <Button disabled>Anterior</Button>}
           <Button
             variant="outlined"
             onClick={onSalvar}

@@ -396,4 +396,40 @@ class AdminApiIntegrationTest {
         for (int i = 1; i <= s.getLastRowNum(); i++) valores.add(texto(s, i, coluna));
         return valores;
     }
+
+    @Test
+    @DisplayName("Reabrir: a resposta enviada volta a rascunho, aceita alteração e envia de novo; rascunho dá 409")
+    void reabrir() throws Exception {
+        String id = iniciar();
+        preencherTudo(id, "Paracambi");
+        String token = entrar();
+        comToken(post("/api/admin/questionarios/" + id + "/reabrir"), token).andExpect(status().isConflict());
+        enviar(id);
+        mvc.perform(post("/api/admin/questionarios/" + id + "/reabrir")).andExpect(status().isUnauthorized());
+
+        comToken(post("/api/admin/questionarios/" + id + "/reabrir"), token).andExpect(status().isNoContent());
+        mvc.perform(get("/api/questionarios/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RASCUNHO"))
+                .andExpect(jsonPath("$.enviadoEm").doesNotExist());
+        mvc.perform(get("/api/questionarios/" + id + "/blocos/5")).andExpect(status().isOk());
+        String b5 = mvc.perform(get("/api/questionarios/" + id + "/blocos/5")).andReturn().getResponse().getContentAsString();
+        String versao = b5.replaceAll("(?s).*\"version\"\\s*:\\s*(\\d+).*", "$1");
+        salvarBloco(id, 5, "{\"observacoes\":\"Corrigido\",\"version\":" + versao + "}");
+        enviar(id);
+    }
+
+    @Test
+    @DisplayName("Comprovante público: rascunho dá 409; depois do envio, PDF com o título de comprovante e o código")
+    void comprovante() throws Exception {
+        String id = iniciar();
+        preencherTudo(id, "Seropédica");
+        mvc.perform(get("/api/questionarios/" + id + "/comprovante")).andExpect(status().isConflict());
+        enviar(id);
+        byte[] pdf = mvc.perform(get("/api/questionarios/" + id + "/comprovante")).andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_TYPE, "application/pdf"))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.containsString("comprovante-opera-facil-seropedica-")))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(pdfTexto(pdf)).contains("Comprovante de envio").contains("Seropédica").contains(id.substring(0, 8));
+        mvc.perform(get("/api/questionarios/nao-existe/comprovante")).andExpect(status().isNotFound());
+    }
 }

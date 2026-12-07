@@ -58,6 +58,8 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
   const [errosCampos, setErrosCampos] = useState<Record<string, string>>({});
   const [mostrarErros, setMostrarErros] = useState(false);
   const [conflito, setConflito] = useState("");
+  // O que a outra pessoa salvou, para o aviso de conflito dizer quando e quanto difere do que está na tela.
+  const [versaoDoServidor, setVersaoDoServidor] = useState<{ atualizadoEm: string | null; diferencas: number } | null>(null);
   const [semArmazenamento, setSemArmazenamento] = useState(false);
   // O que ainda falta neste bloco para poder enviar (vem do servidor, o mesmo que a tela de revisão usa).
   const [pendencias, setPendencias] = useState<Pendencia[]>([]);
@@ -222,6 +224,13 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
         setErroSalvar(MENSAGEM_CORRIGIR);
       } else if (error instanceof ApiError && error.status === 409 && error.code === "VERSAO_DESATUALIZADA") {
         setConflito(error.message);
+        setVersaoDoServidor(null);
+        getJson<R>(caminho)
+          .then((atual) => setVersaoDoServidor({
+            atualizadoEm: atual.atualizadoEm,
+            diferencas: contarDiferencas(deServidor(atual), valoresRef.current),
+          }))
+          .catch(() => undefined); // sem o detalhe, o aviso continua com as três opções
       } else if (error instanceof ApiError && error.status === 404) {
         setErroSalvar("Questionário não encontrado. Confira o link.");
       } else if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
@@ -306,6 +315,7 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     errosCampos: errosComPendencias,
     pendencias: pendenciasAtuais,
     conflito,
+    versaoDoServidor,
     recarregarDoServidor,
     sobrescrever,
     dispensarConflito,
@@ -335,4 +345,27 @@ function pendenciaResolvidaNaTela(p: Pendencia, valores: object | null, sujo: bo
   if (typeof valor === "string") return valor.trim() !== "";
   if (Array.isArray(valor)) return valor.length > 0;
   return true;
+}
+
+/**
+ * Quantos campos diferem entre duas versões do formulário. Listas (as linhas das tabelas) contam linha a linha: uma
+ * quantidade mudada na parte 2 é 1, não "a tabela inteira".
+ */
+function contarDiferencas(a: object | null, b: object | null): number {
+  if (!a || !b) return 0;
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  let total = 0;
+  for (const chave of new Set([...Object.keys(x), ...Object.keys(y)])) {
+    const va = x[chave];
+    const vb = y[chave];
+    if (Array.isArray(va) && Array.isArray(vb)) {
+      for (let i = 0; i < Math.max(va.length, vb.length); i++) {
+        if (JSON.stringify(va[i]) !== JSON.stringify(vb[i])) total++;
+      }
+    } else if (JSON.stringify(va) !== JSON.stringify(vb)) {
+      total++;
+    }
+  }
+  return total;
 }

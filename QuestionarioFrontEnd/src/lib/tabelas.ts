@@ -68,6 +68,13 @@ export function erroDeCampo(c: CampoSpec, texto: string): string | undefined {
   return undefined;
 }
 
+/** SIGTAP com os pontos e o traço enquanto a pessoa digita: "0407030" -> "04.07.03.0". Guarda-se só os dígitos. */
+export function mascararSigtap(digitos: string): string {
+  const d = digitos.replace(/\D/g, "").slice(0, 10);
+  const partes = [d.slice(0, 2), d.slice(2, 4), d.slice(4, 6), d.slice(6, 9)].filter(Boolean);
+  return partes.join(".") + (d.length > 9 ? `-${d.slice(9)}` : "");
+}
+
 /** Aplica a máscara de digitação do campo (só números em SIGTAP/CNES). */
 export function filtrarDigitacao(c: CampoSpec, texto: string): string {
   if (c.tipo === "sigtap") return soDigitos(texto, 10);

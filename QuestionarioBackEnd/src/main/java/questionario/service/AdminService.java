@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import questionario.api.dto.*;
 import questionario.domain.Questionario;
+import questionario.domain.enums.StatusQuestionario;
+import questionario.exception.ConflictException;
 import questionario.repository.*;
 
 import java.time.LocalDateTime;
@@ -44,6 +46,17 @@ public class AdminService {
         Questionario q = questionarios.buscar(publicId);
         blocos.deleteAll(blocos.findByQuestionario(q));
         repository.delete(q);
+    }
+
+    /** Devolve uma resposta enviada para o município corrigir. 409 se ela não estiver enviada. */
+    @Transactional
+    public void reabrir(String publicId) {
+        Questionario q = questionarios.buscar(publicId);
+        if (q.getStatus() != StatusQuestionario.ENVIADO) {
+            throw new ConflictException("Esta resposta ainda não foi enviada");
+        }
+        q.reabrir();
+        repository.save(q);
     }
 
     @Transactional(readOnly = true)

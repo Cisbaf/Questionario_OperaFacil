@@ -16,7 +16,9 @@ export const BLOCOS: InfoBloco[] = [
   {
     numero: 3, titulo: "Crianças (de 4 meses a 14 anos)",
     descricao: "Procedimentos do edital de cirurgias pediátricas eletivas (Opera Fácil Pediátrico).",
-    introducao: ["Preencha só a coluna Quantidade; o valor total é calculado automaticamente."],
+    introducao: [
+      "Preencha só a coluna Quantidade; deixe em branco ou com zero quando não houver pacientes em fila. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente (quantidade × valor unitário). Conte aqui só crianças de 4 meses a 14 anos; quem tem mais de 14 anos entra na parte 2.",
+    ],
   },
   {
     numero: 4, titulo: "Outros procedimentos em fila",

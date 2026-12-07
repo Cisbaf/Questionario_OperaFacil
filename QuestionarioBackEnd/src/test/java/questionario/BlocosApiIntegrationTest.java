@@ -253,4 +253,33 @@ class BlocosApiIntegrationTest {
         // O que já foi enviado não ganha pendência por causa do segundo.
         mvc.perform(get("/api/questionarios/" + primeiro + "/pendencias")).andExpect(jsonPath("$", hasSize(0)));
     }
+
+    @Test
+    @DisplayName("Valores absurdos: quantidade acima de 50.000, data de 1901 e telefone sem DDD dão 400")
+    void valoresImplausiveis() throws Exception {
+        String id = iniciar();
+        salvar(id, 2, "{\"itens\":[{\"sigtap\":\"0407030026\",\"quantidade\":50001}],\"version\":null}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields['itens[0].quantidade']").value("Use um número inteiro de 0 a 50.000"));
+        salvar(id, 2, "{\"itens\":[{\"sigtap\":\"0407030026\",\"quantidade\":50000}],\"version\":null}")
+                .andExpect(status().isOk());
+        salvar(id, 1, "{\"dataReferencia\":\"1901-01-01\",\"version\":null}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.dataReferencia").value("Use uma data dos últimos 2 anos"));
+        salvar(id, 1, "{\"telefone\":\"123\",\"version\":null}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.telefone").exists());
+        salvar(id, 1, "{\"telefone\":\"+55 (21) 3333-4444\",\"version\":null}").andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Parte 4: procedimento do edital do mesmo público dá 400; o mesmo código para o outro público passa")
+    void outrosNaoRepetemOEdital() throws Exception {
+        String id = iniciar();
+        // Colecistectomia está no edital de adultos.
+        salvar(id, 4, "{\"outros\":[{\"sigtap\":\"0407030026\",\"procedimento\":\"Colecistectomia\",\"publico\":\"ADULTO\",\"quantidade\":3}],\"version\":null}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields['outros[0].sigtap']").value(org.hamcrest.Matchers.containsString("parte 2 (adultos)")));
+        // Para crianças ela não está no edital pediátrico: é um "outro" de verdade.
+        salvar(id, 4, "{\"outros\":[{\"sigtap\":\"0407030026\",\"procedimento\":\"Colecistectomia\",\"publico\":\"CRIANCA\",\"quantidade\":3}],\"version\":null}")
+                .andExpect(status().isOk());
+    }
 }

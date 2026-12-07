@@ -27,7 +27,6 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,7 +43,6 @@ public class ExcelService {
 
     public static final String TIPO = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static final int LARGURA_MAX = 60;
-    private static final DateTimeFormatter DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final AdminService admin;
 
@@ -148,8 +146,8 @@ public class ExcelService {
                 return 10;
             }
             case LocalDateTime d -> {
-                cell.setCellValue(d.format(DATA_HORA));
-                cell.setCellStyle(e.texto);
+                cell.setCellValue(d);
+                cell.setCellStyle(e.dataHora);
                 return 16;
             }
             default -> {
@@ -168,7 +166,7 @@ public class ExcelService {
     }
 
     private static final class Estilos {
-        final CellStyle titulo, secao, cabecalho, texto, textoLongo, inteiro, decimal, reais, data;
+        final CellStyle titulo, secao, cabecalho, texto, textoLongo, inteiro, decimal, reais, data, dataHora;
 
         Estilos(Workbook wb) {
             DataFormat formato = wb.createDataFormat();
@@ -210,6 +208,9 @@ public class ExcelService {
             data = base(wb);
             data.setDataFormat(formato.getFormat("dd/mm/yyyy"));
             data.setAlignment(HorizontalAlignment.CENTER);
+            dataHora = base(wb);
+            dataHora.setDataFormat(formato.getFormat("dd/mm/yyyy hh:mm"));
+            dataHora.setAlignment(HorizontalAlignment.CENTER);
         }
 
         private static CellStyle base(Workbook wb) {

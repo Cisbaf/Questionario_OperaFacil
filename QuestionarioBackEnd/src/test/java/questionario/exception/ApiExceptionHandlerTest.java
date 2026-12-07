@@ -161,7 +161,7 @@ class ApiExceptionHandlerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("VERSAO_DESATUALIZADA"))
                 .andExpect(jsonPath("$.message").value(
-                        "Este bloco foi alterado por outra pessoa. Recarregue para ver a versão mais recente."));
+                        "Esta parte foi alterada por outra pessoa. Recarregue para ver a versão mais recente."));
     }
 
     @Test

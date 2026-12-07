@@ -5,7 +5,7 @@ import { useQuestionario } from "@/components/QuestionarioContext";
 import { useBlocoQuestionario } from "@/hooks/useBlocoQuestionario";
 import { agruparPorGrupo, useCatalogo, type EditalCatalogo } from "@/lib/catalogo";
 import { formatarInteiro, formatarReais } from "@/lib/formatters";
-import { erroDeNumero, filtrarNumero, numeroOuNulo } from "@/lib/numeros";
+import { erroDeNumero, filtrarNumero, INTEIRO_ALTO, numeroOuNulo } from "@/lib/numeros";
 import type { FilaServidor } from "@/types";
 import {
   Alert, Box, Button, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
@@ -100,6 +100,8 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                       const texto = indice >= 0 ? v.itens[indice].quantidade : "";
                       const erro = e[`itens[${indice}].quantidade`];
                       const q = numeroOuNulo(texto, "inteiro") ?? 0;
+                      // Número alto não impede de salvar, mas pede para conferir (um zero a mais muda o total do consórcio).
+                      const alto = !erro && q >= INTEIRO_ALTO;
                       return (
                         <TableRow key={p.sigtap} hover>
                           <TableCell sx={{ color: "text.secondary", fontSize: 13, whiteSpace: "nowrap", ...SO_TELA_LARGA }}>{p.sigtapFormatado}</TableCell>
@@ -118,10 +120,11 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                               placeholder="0"
                               onChange={(ev) => mudar(p.sigtap, ev.target.value)}
                               error={Boolean(erro)}
-                              helperText={erro}
+                              helperText={erro ?? (alto ? "Número alto: confira" : undefined)}
                               slotProps={{
+                                formHelperText: alto ? { sx: { color: "warning.dark", fontWeight: 600, mx: 0, textAlign: "right" } } : undefined,
                                 htmlInput: {
-                                  inputMode: "numeric", maxLength: 8, style: { textAlign: "right" },
+                                  inputMode: "numeric", maxLength: 10, style: { textAlign: "right" },
                                   "aria-label": `Quantidade em fila: ${p.nome}`,
                                   "data-testid": `qtd-${p.sigtap}`,
                                 },

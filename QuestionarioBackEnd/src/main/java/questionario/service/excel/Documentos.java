@@ -38,6 +38,14 @@ record Documentos(String titulo, String subtitulo, List<Tabela> tabelas, String 
                 "opera-facil-" + slug(municipio, lido.questionario().getPublicId()));
     }
 
+    /** O mesmo conteúdo, como comprovante para o município guardar: título próprio e o código da resposta. */
+    static Documentos comprovante(Lido lido) {
+        Documentos base = porMunicipio(lido);
+        return new Documentos("Comprovante de envio · " + base.titulo(),
+                base.subtitulo() + " · código " + lido.questionario().getPublicId(), base.tabelas(),
+                "comprovante-" + base.nomeArquivo());
+    }
+
     static Documentos consolidado(List<Lido> lidos, Set<String> repetidos, String filtro) {
         List<Tabela> tabelas = new ArrayList<>();
         List<String> nomes = nomesDasColunas(lidos);
@@ -98,6 +106,65 @@ record Documentos(String titulo, String subtitulo, List<Tabela> tabelas, String 
         };
         return new Documentos("Opera Fácil · consolidado da fila de cirurgias eletivas",
                 lidos.size() + " município(s): " + quais, tabelas, "opera-facil-consolidado-" + filtro.toLowerCase());
+    }
+
+    /** Municípios por tabela no PDF: com mais que isso a matriz não cabe no A4 deitado sem quebrar os nomes. */
+    static final int MUNICIPIOS_POR_TABELA_PDF = 7;
+
+    /**
+     * O consolidado arrumado para o PDF. As tabelas do Excel são largas demais para uma folha: o resumo vira dois
+     * (números e contatos) e cada matriz procedimento × município vira o total por procedimento mais blocos de até
+     * {@value #MUNICIPIOS_POR_TABELA_PDF} municípios.
+     */
+    Documentos paraPdf() {
+        List<Tabela> saida = new ArrayList<>();
+        for (Tabela t : tabelas) {
+            if (t.aba().equals("Resumo por município")) {
+                Tabela numeros = projetar(t, "Resumo por município", 0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15);
+                for (int i = 0; i < t.linhas().size(); i++) {
+                    List<Object> origem = t.linhas().get(i);
+                    if (origem.get(0) == null) numeros.linhas().get(i).set(0, "(sem município)");
+                    else if ("Sim".equals(origem.get(16))) numeros.linhas().get(i).set(0, origem.get(0) + " (repetido)");
+                }
+                saida.add(numeros);
+                Tabela contatos = projetar(t, "Contatos e fonte da informação", 0, 5, 6, 7, 4);
+                contatos.linhas().removeIf(l -> "Total".equals(l.get(0)));
+                contatos.linhas().forEach(l -> { if (l.get(0) == null) l.set(0, "(sem município)"); });
+                saida.add(contatos);
+            } else if (t.colunas().size() > 4 && t.colunas().get(3).equals("Valor unitário")) {
+                int n = t.colunas().size();
+                saida.add(projetar(t, t.aba() + " · total", 0, 1, 2, 3, n - 2, n - 1));
+                int municipios = n - 6;
+                int partes = (municipios + MUNICIPIOS_POR_TABELA_PDF - 1) / MUNICIPIOS_POR_TABELA_PDF;
+                for (int parte = 0; parte < partes; parte++) {
+                    int inicio = 4 + parte * MUNICIPIOS_POR_TABELA_PDF;
+                    int fim = Math.min(4 + municipios, inicio + MUNICIPIOS_POR_TABELA_PDF);
+                    int[] colunas = new int[1 + fim - inicio];
+                    colunas[0] = 2;
+                    for (int c = inicio; c < fim; c++) colunas[1 + c - inicio] = c;
+                    String titulo = t.aba() + " · por município" + (partes > 1 ? " (" + (parte + 1) + " de " + partes + ")" : "");
+                    Tabela bloco = projetar(t, titulo, colunas);
+                    bloco.linhas().forEach(l -> { if (l.get(0) == null) l.set(0, "Total"); });
+                    saida.add(bloco);
+                }
+            } else {
+                saida.add(t);
+            }
+        }
+        return new Documentos(titulo, subtitulo, saida, nomeArquivo);
+    }
+
+    /** Cópia da tabela só com as colunas pedidas, na ordem pedida. */
+    private static Tabela projetar(Tabela t, String titulo, int... colunas) {
+        List<String> nomes = new ArrayList<>();
+        for (int c : colunas) nomes.add(t.colunas().get(c));
+        Tabela nova = new Tabela(titulo, nomes, new ArrayList<>());
+        for (List<Object> linha : t.linhas()) {
+            List<Object> valores = new ArrayList<>();
+            for (int c : colunas) valores.add(c < linha.size() ? linha.get(c) : null);
+            nova.linhas().add(valores);
+        }
+        return nova;
     }
 
     /** Linhas = procedimentos do edital; colunas = um município cada, depois o total de pacientes e o valor. */

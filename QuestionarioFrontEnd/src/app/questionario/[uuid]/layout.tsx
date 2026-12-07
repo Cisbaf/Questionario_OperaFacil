@@ -9,7 +9,10 @@ import { getJson } from "@/lib/api";
 import { BLOCOS, interpretarPasso } from "@/lib/blocos";
 import { mensagemDeErro, naoEncontrado } from "@/lib/erros";
 import { formatarDataHora } from "@/lib/formatters";
-import { definirQuestionarioAtual, lerQuestionarioAtual, limparQuestionarioAtual } from "@/lib/questionarioAtual";
+import { segurarLink } from "@/lib/saida";
+import {
+  definirQuestionarioAtual, definirUltimoEnviado, lerQuestionarioAtual, limparQuestionarioAtual,
+} from "@/lib/questionarioAtual";
 import type { Pendencia, Questionario } from "@/types";
 import { Alert, Box, Button, Chip, Container, Paper, Stack, Typography } from "@mui/material";
 import Link from "next/link";
@@ -37,6 +40,7 @@ export default function QuestionarioLayout({ children }: { children: ReactNode }
       // Enviado não é mais "o que estou preenchendo": a página inicial não deve oferecer "Continuar".
       if (questionario.status === "ENVIADO") {
         if (lerQuestionarioAtual() === questionario.publicId) limparQuestionarioAtual();
+        definirUltimoEnviado(questionario.publicId);
       } else {
         definirQuestionarioAtual(questionario.publicId);
       }
@@ -103,7 +107,7 @@ export default function QuestionarioLayout({ children }: { children: ReactNode }
           <Box sx={{ display: { xs: "block", lg: "none" } }}>
             <Cabecalho />
             <Container maxWidth="md" sx={{ pt: 2 }}>
-              <QuestionarioStepper uuid={uuid} passoAtual={passoAtual} situacao={questionario?.blocos ?? null} incompletos={incompletos} />
+              <QuestionarioStepper uuid={uuid} passoAtual={passoAtual} situacao={questionario?.blocos ?? null} incompletos={incompletos} enviado={enviado} />
             </Container>
           </Box>
 
@@ -114,7 +118,7 @@ export default function QuestionarioLayout({ children }: { children: ReactNode }
                 OPERA FÁCIL · FILA DE CIRURGIAS ELETIVAS
               </Typography>
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                <Button component={Link} href="/" size="small" color="inherit">Instruções</Button>
+                <Button component={Link} href="/" size="small" color="inherit" onClick={segurarLink("/")}>Instruções</Button>
                 <CopiarLinkBotao uuid={uuid} />
                 {ehPassoNumerico && !enviado && (
                   <Button variant="outlined" size="small" color="inherit" sx={{ borderColor: "divider" }}

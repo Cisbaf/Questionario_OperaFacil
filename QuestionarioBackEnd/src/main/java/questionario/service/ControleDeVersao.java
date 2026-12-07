@@ -19,6 +19,6 @@ final class ControleDeVersao {
 
     static ConflictException versaoDesatualizada() {
         return new ConflictException(ConflictException.VERSAO_DESATUALIZADA,
-                "Este bloco foi alterado por outra pessoa. Recarregue para ver a versão mais recente.");
+                "Esta parte foi alterada por outra pessoa. Recarregue para ver a versão mais recente.");
     }
 }

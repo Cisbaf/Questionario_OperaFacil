@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,6 +57,13 @@ public class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void excluir(@PathVariable String publicId) {
         service.excluir(publicId);
+    }
+
+    /** Volta a resposta enviada para rascunho, para o município corrigir pelo mesmo link e enviar de novo. */
+    @PostMapping("/{publicId}/reabrir")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reabrir(@PathVariable String publicId) {
+        service.reabrir(publicId);
     }
 
     @GetMapping("/{publicId}/excel")

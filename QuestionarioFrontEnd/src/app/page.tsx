@@ -3,10 +3,12 @@
 import Cabecalho from "@/components/Cabecalho";
 import { CabecalhoDoQuestionario, InstrucoesDoQuestionario, QuadroDeDatas } from "@/components/CapaQuestionario";
 import LinkQuestionario from "@/components/LinkQuestionario";
-import { getJson, postJson } from "@/lib/api";
+import { downloadFile, getJson, postJson } from "@/lib/api";
 import { mensagemDeErro, naoEncontrado } from "@/lib/erros";
 import { formatarDataHora } from "@/lib/formatters";
-import { definirQuestionarioAtual, lerQuestionarioAtual, limparQuestionarioAtual } from "@/lib/questionarioAtual";
+import {
+  definirQuestionarioAtual, lerQuestionarioAtual, lerUltimoEnviado, limparQuestionarioAtual, limparUltimoEnviado,
+} from "@/lib/questionarioAtual";
 import type { Levantamento, Questionario } from "@/types";
 import {
   Alert, Box, Button, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogContentText,
@@ -26,6 +28,9 @@ export default function Home() {
   const [capa, setCapa] = useState<Capa>({ estado: "carregando" });
   // Questionário que este navegador já estava preenchendo (confirmado no servidor).
   const [emAndamento, setEmAndamento] = useState<Questionario | null>(null);
+  // Última resposta enviada deste navegador (some quando a pessoa inicia outro preenchimento).
+  const [enviado, setEnviado] = useState<Questionario | null>(null);
+  const [baixando, setBaixando] = useState(false);
   const [iniciando, setIniciando] = useState(false);
   const [erroInicio, setErroInicio] = useState("");
   const [criado, setCriado] = useState<Questionario | null>(null);
@@ -47,21 +52,52 @@ export default function Home() {
   }, [carregarCapa]);
 
   useEffect(() => {
-    const atual = lerQuestionarioAtual();
-    if (!atual) return;
     let cancelado = false;
-    getJson<Questionario>(`/questionarios/${atual}`)
-      .then((questionario) => {
-        if (!cancelado) setEmAndamento(questionario);
-      })
-      .catch((error) => {
-        // Só esquece o questionário se o servidor disse que ele não existe; falha de rede não apaga nada.
-        if (naoEncontrado(error)) limparQuestionarioAtual();
-      });
+    const atual = lerQuestionarioAtual();
+    if (atual) {
+      getJson<Questionario>(`/questionarios/${atual}`)
+        .then((questionario) => {
+          if (!cancelado) setEmAndamento(questionario);
+        })
+        .catch((error) => {
+          // Só esquece o questionário se o servidor disse que ele não existe; falha de rede não apaga nada.
+          if (naoEncontrado(error)) limparQuestionarioAtual();
+        });
+    }
+    const ultimo = lerUltimoEnviado();
+    if (ultimo && ultimo !== atual) {
+      getJson<Questionario>(`/questionarios/${ultimo}`)
+        .then((questionario) => {
+          if (cancelado) return;
+          // Reaberto pelo CISBAF para correção: volta a ser o preenchimento em andamento.
+          if (questionario.status === "RASCUNHO") {
+            definirQuestionarioAtual(questionario.publicId);
+            limparUltimoEnviado();
+            setEmAndamento(questionario);
+          } else {
+            setEnviado(questionario);
+          }
+        })
+        .catch((error) => {
+          if (naoEncontrado(error)) limparUltimoEnviado();
+        });
+    }
     return () => {
       cancelado = true;
     };
   }, []);
+
+  async function baixarComprovante(publicId: string) {
+    setBaixando(true);
+    setErroInicio("");
+    try {
+      await downloadFile(`/questionarios/${publicId}/comprovante`, "comprovante-opera-facil.pdf");
+    } catch (error) {
+      setErroInicio(mensagemDeErro(error));
+    } finally {
+      setBaixando(false);
+    }
+  }
 
   async function iniciar() {
     setConfirmarNovo(false);
@@ -70,6 +106,7 @@ export default function Home() {
     try {
       const questionario = await postJson<Questionario>("/questionarios");
       definirQuestionarioAtual(questionario.publicId);
+      limparUltimoEnviado();
       setCriado(questionario);
     } catch (error) {
       setErroInicio(mensagemDeErro(error));
@@ -120,6 +157,25 @@ export default function Home() {
                 </Button>
               </Stack>
             </>
+          ) : enviado ? (
+            <>
+              <Typography variant="h6" gutterBottom>Resposta enviada</Typography>
+              <Typography color="text.secondary" sx={{ mb: 2 }}>
+                A resposta deste navegador foi enviada{enviado.enviadoEm ? ` em ${formatarDataHora(enviado.enviadoEm)}` : ""}.
+                Você pode consultá-la ou baixar o comprovante.
+              </Typography>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <Button variant="contained" size="large" onClick={() => router.push(`/questionario/${enviado.publicId}/revisao`)}>
+                  Ver a resposta enviada
+                </Button>
+                <Button variant="outlined" size="large" disabled={baixando} onClick={() => void baixarComprovante(enviado.publicId)}>
+                  {baixando ? "Gerando…" : "Baixar comprovante"}
+                </Button>
+                <Button variant="text" disabled={!podeIniciar || iniciando} onClick={() => setConfirmarNovo(true)}>
+                  Iniciar outro preenchimento
+                </Button>
+              </Stack>
+            </>
           ) : (
             <>
               <Typography variant="h6" gutterBottom>Pronto para começar?</Typography>
@@ -142,8 +198,9 @@ export default function Home() {
         <DialogTitle>Iniciar um novo preenchimento?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            O preenchimento em andamento não será apagado: o link dele continua funcionando. Mas este navegador passará a
-            oferecer o novo. Se o seu município já começou a responder, continue o existente para não duplicar.
+            {emAndamento
+              ? "O preenchimento em andamento não será apagado: o link dele continua funcionando. Mas este navegador passará a oferecer o novo. Se o seu município já começou a responder, continue o existente para não duplicar."
+              : "Cada município envia uma resposta só. Inicie outro preenchimento apenas se for responder por outro município; para corrigir a resposta já enviada, fale com a Diretoria Técnica do CISBAF."}
           </DialogContentText>
         </DialogContent>
         <DialogActions>

@@ -2,6 +2,7 @@
 
 import { BLOCOS, PASSO_REVISAO } from "@/lib/blocos";
 import { assinarRascunhos, blocosComRascunho } from "@/lib/rascunhoLocal";
+import { segurarLink } from "@/lib/saida";
 import type { BlocoSituacao } from "@/types";
 import CheckIcon from "@mui/icons-material/Check";
 import { Box, Typography } from "@mui/material";
@@ -37,7 +38,7 @@ export default function QuestionarioMenu({ uuid, passoAtual, situacao, incomplet
       id: b.numero as number | typeof PASSO_REVISAO, rotulo: b.titulo, numero: String(b.numero),
       estado: pendentes.includes(b.numero) ? "pendente" : feito(b.numero) ? "salvo" : salvo(b.numero) ? "andamento" : "vazio",
     })),
-    { id: PASSO_REVISAO as number | typeof PASSO_REVISAO, rotulo: "Revisão e envio", numero: String(BLOCOS.length + 1), estado: enviado ? "salvo" : "vazio" },
+    { id: PASSO_REVISAO as number | typeof PASSO_REVISAO, rotulo: enviado ? "Resposta enviada" : "Revisão e envio", numero: String(BLOCOS.length + 1), estado: enviado ? "salvo" : "vazio" },
   ];
 
   return (
@@ -63,6 +64,7 @@ export default function QuestionarioMenu({ uuid, passoAtual, situacao, incomplet
               <Box
                 component={Link}
                 href={`/questionario/${uuid}/${item.id}`}
+                onClick={segurarLink(`/questionario/${uuid}/${item.id}`)}
                 aria-current={ativo ? "step" : undefined}
                 aria-label={`${item.id === PASSO_REVISAO ? "" : `Parte ${item.numero}: `}${item.rotulo}. ${item.estado === "salvo" ? "Completo" : item.estado === "andamento" ? "Em andamento, com pendências" : item.estado === "pendente" ? "Alterações não salvas" : "Não iniciado"}`}
                 sx={{

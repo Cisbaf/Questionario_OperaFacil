@@ -63,4 +63,10 @@ public class Questionario {
         this.status = StatusQuestionario.ENVIADO;
         this.enviadoEm = LocalDateTime.now(ZoneId.of("America/Sao_Paulo"));
     }
+
+    /** O admin devolve uma resposta enviada para correção: volta a ser rascunho, e o município pode enviar de novo. */
+    public void reabrir() {
+        this.status = StatusQuestionario.RASCUNHO;
+        this.enviadoEm = null;
+    }
 }

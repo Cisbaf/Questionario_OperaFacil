@@ -12,7 +12,7 @@ type Props = {
   onDescartar: () => void;
 };
 
-/** Aparece ao abrir um bloco que tem rascunho no localStorage. Só fecha com uma das duas escolhas. */
+/** Aparece ao abrir uma parte que tem rascunho no localStorage. Só fecha com uma das duas escolhas. */
 export default function RascunhoRecuperarDialog({ guardadoEm, desatualizado, onRecuperar, onDescartar }: Props) {
   const quando = formatarDataHora(guardadoEm);
   return (
@@ -20,12 +20,12 @@ export default function RascunhoRecuperarDialog({ guardadoEm, desatualizado, onR
       <DialogTitle>Há alterações não enviadas</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: desatualizado ? 2 : 0 }}>
-          Este bloco tem alterações feitas {quando ? `em ${quando}` : "antes"} que ainda não foram salvas no servidor.
+          Esta parte tem alterações feitas {quando ? `em ${quando}` : "antes"} que ainda não foram salvas no servidor.
           Deseja recuperá-las ou descartá-las?
         </DialogContentText>
         {desatualizado && (
           <Alert severity="warning">
-            Outra pessoa salvou este bloco depois dessas alterações. Se você recuperar e salvar, o sistema vai pedir para
+            Outra pessoa salvou esta parte depois dessas alterações. Se você recuperar e salvar, o sistema vai pedir para
             escolher entre carregar a versão do servidor e sobrescrevê-la.
           </Alert>
         )}

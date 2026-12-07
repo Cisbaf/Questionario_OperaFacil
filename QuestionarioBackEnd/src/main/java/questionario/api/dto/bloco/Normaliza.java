@@ -112,6 +112,20 @@ final class Normaliza {
         if (data != null && data.isAfter(hoje())) erros.putIfAbsent(campo, "A data não pode ser futura");
     }
 
+    /** Registra erro se a data for mais antiga que {@code anos} anos (ex.: 1901 digitado por engano). */
+    static void naoAntiga(Map<String, String> erros, String campo, LocalDate data, int anos) {
+        if (data != null && data.isBefore(hoje().minusYears(anos))) {
+            erros.putIfAbsent(campo, "Use uma data dos últimos " + anos + " anos");
+        }
+    }
+
+    /** Telefone com DDD: de 10 a 13 dígitos (fixo, celular, com ou sem +55). Vazio passa. */
+    static void telefoneComDdd(Map<String, String> erros, String campo, String telefone) {
+        if (telefone == null || telefone.isBlank()) return;
+        int digitos = telefone.replaceAll("\\D", "").length();
+        if (digitos < 10 || digitos > 13) erros.putIfAbsent(campo, "Informe o telefone com DDD, ex.: (21) 99999-0000");
+    }
+
     /** Mês e ano "AAAA-MM" não pode ser posterior ao mês atual. */
     static void mesNaoFuturo(Map<String, String> erros, String campo, String anoMes) {
         if (anoMes != null && anoMes.matches("\\d{4}-(0[1-9]|1[0-2])") && YearMonth.parse(anoMes).isAfter(YearMonth.from(hoje()))) {

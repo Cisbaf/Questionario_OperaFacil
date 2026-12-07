@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuestionario } from "@/components/QuestionarioContext";
-import { ApiError, getJson, postJson } from "@/lib/api";
+import { ApiError, downloadFile, getJson, postJson } from "@/lib/api";
 import { mensagemDeErro } from "@/lib/erros";
 import { formatarDataHora } from "@/lib/formatters";
 import { lerRascunho } from "@/lib/rascunhoLocal";
-import { limparQuestionarioAtual } from "@/lib/questionarioAtual";
+import { definirUltimoEnviado, limparQuestionarioAtual } from "@/lib/questionarioAtual";
 import { resumirRespostas } from "@/lib/resumo";
 import { BLOCOS, TOTAL_BLOCOS } from "@/lib/blocos";
 import { useCatalogo } from "@/lib/catalogo";
@@ -15,6 +15,7 @@ import {
   Alert, Box, Button, Card, CircularProgress, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Stack,
   Typography,
 } from "@mui/material";
+import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
@@ -54,6 +55,7 @@ export default function RevisaoEnvio() {
   const [rascunhosLocais, setRascunhosLocais] = useState<number[]>([]);
   const [enviadoAgora, setEnviadoAgora] = useState<Questionario | null>(null);
   const [confirmando, setConfirmando] = useState(false);
+  const [baixando, setBaixando] = useState(false);
 
   const base = `/questionarios/${encodeURIComponent(uuid)}`;
 
@@ -81,6 +83,7 @@ export default function RevisaoEnvio() {
     try {
       const resposta = await postJson<Questionario>(`${base}/enviar`);
       limparQuestionarioAtual();
+      definirUltimoEnviado(resposta.publicId);
       setEnviadoAgora(resposta);
       await recarregarQuestionario();
       await carregar();
@@ -93,6 +96,18 @@ export default function RevisaoEnvio() {
       }
     } finally {
       setEnviando(false);
+    }
+  }
+
+  async function baixarComprovante() {
+    setBaixando(true);
+    setErro("");
+    try {
+      await downloadFile(`${base}/comprovante`, "comprovante-opera-facil.pdf");
+    } catch (e) {
+      setErro(mensagemDeErro(e));
+    } finally {
+      setBaixando(false);
     }
   }
 
@@ -118,7 +133,13 @@ export default function RevisaoEnvio() {
       {enviado && (
         <Alert severity="success" sx={{ mb: 3 }} data-testid="aviso-enviado">
           Resposta enviada{enviadoEm ? ` em ${formatarDataHora(enviadoEm)}` : ""}. Obrigado! Ela não pode mais ser alterada.
-          Guarde o link desta página caso queira consultá-lo.
+          Guarde o link desta página caso queira consultá-la, e baixe o comprovante para os seus registros.
+          <Box sx={{ mt: 1.5 }}>
+            <Button variant="outlined" color="success" size="small" startIcon={baixando ? <CircularProgress size={14} /> : <PictureAsPdfIcon />}
+              disabled={baixando} onClick={() => void baixarComprovante()} data-testid="baixar-comprovante">
+              {baixando ? "Gerando…" : "Baixar comprovante (PDF)"}
+            </Button>
+          </Box>
         </Alert>
       )}
 

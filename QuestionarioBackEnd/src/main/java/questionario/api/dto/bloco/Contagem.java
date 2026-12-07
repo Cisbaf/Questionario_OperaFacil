@@ -11,16 +11,21 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** Quantidade inteira, zero ou maior. */
+/**
+ * Pacientes em fila num procedimento: inteiro de 0 a {@value #MAXIMO}. O teto barra erro de digitação (um número 10x ou
+ * 1000x maior) sem atrapalhar nenhum município real: o maior da Baixada não chega perto disso num procedimento só.
+ */
 @Documented
 @Constraint(validatedBy = {})
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER, ElementType.ANNOTATION_TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @PositiveOrZero
-@Max(99_999_999)
+@Max(Contagem.MAXIMO)
 @ReportAsSingleViolation
 public @interface Contagem {
-    String message() default "Use um número inteiro, zero ou maior";
+    int MAXIMO = 50_000;
+
+    String message() default "Use um número inteiro de 0 a 50.000";
 
     Class<?>[] groups() default {};
 

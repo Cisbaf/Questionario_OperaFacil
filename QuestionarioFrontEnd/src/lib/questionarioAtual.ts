@@ -29,3 +29,32 @@ export function limparQuestionarioAtual(): void {
     // idem
   }
 }
+
+// O último questionário enviado neste navegador: a página inicial mostra "resposta enviada" com o link e o comprovante,
+// em vez de voltar para "Pronto para começar?" como se nada tivesse sido feito.
+const CHAVE_ENVIADO = "opf:v1:enviado";
+
+export function lerUltimoEnviado(): string | null {
+  try {
+    const valor = window.localStorage.getItem(CHAVE_ENVIADO);
+    return valor && UUID.test(valor) ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+export function definirUltimoEnviado(publicId: string): void {
+  try {
+    window.localStorage.setItem(CHAVE_ENVIADO, publicId);
+  } catch {
+    // sem localStorage: a página inicial só não lembra do envio
+  }
+}
+
+export function limparUltimoEnviado(): void {
+  try {
+    window.localStorage.removeItem(CHAVE_ENVIADO);
+  } catch {
+    // idem
+  }
+}

@@ -4,6 +4,7 @@ import BlocoLayout from "@/components/BlocoLayout";
 import { TabelaDinamica } from "@/components/campos/CamposBase";
 import { useQuestionario } from "@/components/QuestionarioContext";
 import { useBlocoQuestionario } from "@/hooks/useBlocoQuestionario";
+import { useCatalogo, type Catalogo } from "@/lib/catalogo";
 import { PUBLICOS } from "@/lib/rotulos";
 import {
   dinamicasDeServidor, dinamicasParaServidor, linhasPreenchidas, validarLinhas, type CampoSpec, type Linha,
@@ -29,14 +30,30 @@ export const paraServidorBloco4 = (v: Bloco4Valores, version: number | null) => 
 });
 
 // O servidor numera só as linhas preenchidas; validar sobre elas faz o erro cair no mesmo índice.
-export function validarBloco4(v: Bloco4Valores): Record<string, string> {
-  return validarLinhas(OUTROS_SPEC, linhasPreenchidas(v.outros), "outros");
+export function validarBloco4(v: Bloco4Valores, catalogo?: Catalogo | null): Record<string, string> {
+  const preenchidas = linhasPreenchidas(v.outros);
+  const erros = validarLinhas(OUTROS_SPEC, preenchidas, "outros");
+  // Procedimento que já está no edital do mesmo público vai na parte 2 ou 3; aqui contaria o paciente duas vezes.
+  // A mesma regra roda no servidor (Bloco4Dados.validarRegras).
+  if (catalogo) {
+    preenchidas.forEach((l, i) => {
+      if (!l.publico || l.sigtap.length !== 10 || erros[`outros[${i}].sigtap`]) return;
+      const crianca = l.publico === "CRIANCA";
+      const doEdital = (crianca ? catalogo.pediatrico : catalogo.adulto).procedimentos.find((p) => p.sigtap === l.sigtap);
+      if (doEdital) {
+        erros[`outros[${i}].sigtap`] = `Este procedimento já está na tabela do edital (${doEdital.nome}). Informe a quantidade na parte ${crianca ? "3 (crianças)" : "2 (adultos)"}.`;
+      }
+    });
+  }
+  return erros;
 }
 
 export default function Bloco4Form() {
   const { uuid, recarregarQuestionario } = useQuestionario();
+  const { catalogo } = useCatalogo();
   const motor = useBlocoQuestionario<Bloco4Valores, Bloco4Servidor>({
-    uuid, numero: 4, deServidor: deServidorBloco4, paraServidor: paraServidorBloco4, validar: validarBloco4,
+    uuid, numero: 4, deServidor: deServidorBloco4, paraServidor: paraServidorBloco4,
+    validar: (v) => validarBloco4(v, catalogo),
     aoSalvar: () => void recarregarQuestionario(),
   });
   const { valores: v, alterar, errosCampos: e } = motor;

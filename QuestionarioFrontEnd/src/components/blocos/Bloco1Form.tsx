@@ -24,13 +24,20 @@ export type Bloco1Valores = {
 };
 
 const maximo = (n: number) => `Máximo de ${n} caracteres`;
+
+/** A fila é de agora: data de referência mais antiga que isso é erro de digitação (o mesmo limite do servidor). */
+const ANOS_DATA_REFERENCIA = 2;
+const dataMaisAntiga = () => {
+  const hoje = hojeIso();
+  return `${Number(hoje.slice(0, 4)) - ANOS_DATA_REFERENCIA}${hoje.slice(4)}`;
+};
 const texto150 = z.string().max(150, maximo(150));
 
 // Mesmas regras do backend (Bloco1Dados): formato e tamanho. Os obrigatórios (*) só são cobrados no envio.
 const esquema = z.object({
   municipio: texto150,
   dataReferencia: z.string().superRefine((v, ctx) => {
-    const erro = erroDeData(v);
+    const erro = erroDeData(v) ?? (v !== "" && v < dataMaisAntiga() ? `Use uma data dos últimos ${ANOS_DATA_REFERENCIA} anos` : undefined);
     if (erro) ctx.addIssue({ code: "custom", message: erro });
   }),
   fonte: z.string(),
@@ -40,7 +47,11 @@ const esquema = z.object({
   email: z.string().max(150, maximo(150))
     .refine((v) => v.trim() === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), "E-mail inválido"),
   telefone: z.string().max(30, maximo(30))
-    .regex(/^[0-9 ()+-]*$/, "Use apenas números, espaços, parênteses, + e -"),
+    .regex(/^[0-9 ()+-]*$/, "Use apenas números, espaços, parênteses, + e -")
+    .refine((v) => {
+      const digitos = v.replace(/\D/g, "").length;
+      return v.trim() === "" || (digitos >= 10 && digitos <= 13);
+    }, "Informe o telefone com DDD, ex.: (21) 99999-0000"),
 });
 
 export function validarBloco1(valores: Bloco1Valores): Record<string, string> {
@@ -134,7 +145,7 @@ export default function Bloco1Form() {
           required
           type="date"
           {...campo("dataReferencia")}
-          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: hojeIso() } }}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: hojeIso(), min: dataMaisAntiga() } }}
           helperText={errosCampos.dataReferencia ?? "Dia em que os números foram levantados."}
         />
         <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
@@ -160,7 +171,7 @@ export default function Bloco1Form() {
           {...campo("telefone", 30)}
           onChange={(e) => alterar((atual) => ({ ...atual, telefone: e.target.value.replace(/[^0-9 ()+-]/g, "") }))}
           slotProps={{ htmlInput: { maxLength: 30, inputMode: "tel", autoComplete: "tel" } }}
-          helperText={errosCampos.telefone ?? "Com DDD."}
+          helperText={errosCampos.telefone ?? "Com DDD, ex.: (21) 99999-0000."}
         />
       </Box>
     </BlocoLayout>

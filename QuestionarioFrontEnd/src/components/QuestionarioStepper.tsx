@@ -2,6 +2,7 @@
 
 import { BLOCOS, PASSO_REVISAO } from "@/lib/blocos";
 import { assinarRascunhos, blocosComRascunho } from "@/lib/rascunhoLocal";
+import { podeSairPara } from "@/lib/saida";
 import type { BlocoSituacao } from "@/types";
 import { Box, Step, StepButton, Stepper, Typography } from "@mui/material";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,8 @@ type Props = {
   situacao: BlocoSituacao[] | null;
   /** Blocos com pendência no servidor (null: não foi possível saber). */
   incompletos: number[] | null;
+  /** A resposta já foi enviada: a revisão vira "Enviada". */
+  enviado?: boolean;
 };
 
 type Estado = "nao-salvo" | "salvo" | "andamento" | "pendente" | "em-breve";
@@ -39,7 +42,7 @@ const CORES: Record<Estado, string> = {
 const BOTAO_SEM_MARGEM = { m: 0, px: 1, py: 1 } as const;
 
 /** Os 5 blocos mais a revisão, com a situação de cada um: "Salvo", "Alterações não salvas" ou "Não iniciado". */
-export default function QuestionarioStepper({ uuid, passoAtual, situacao, incompletos }: Props) {
+export default function QuestionarioStepper({ uuid, passoAtual, situacao, incompletos, enviado }: Props) {
   const router = useRouter();
   // Quais blocos têm rascunho local: muda ao digitar (nesta aba) e também quando outra aba do navegador grava.
   const pendentesTexto = useSyncExternalStore(
@@ -48,6 +51,10 @@ export default function QuestionarioStepper({ uuid, passoAtual, situacao, incomp
     () => "",
   );
   const pendentes = pendentesTexto ? pendentesTexto.split(",").map(Number) : [];
+
+  const ir = (destino: string) => {
+    if (podeSairPara(destino)) router.push(destino);
+  };
 
   const indiceAtual = passoAtual === PASSO_REVISAO ? BLOCOS.length : passoAtual - 1;
 
@@ -76,7 +83,7 @@ export default function QuestionarioStepper({ uuid, passoAtual, situacao, incomp
                 id={`passo-${bloco.numero}`}
                 sx={BOTAO_SEM_MARGEM}
                 aria-label={`Parte ${bloco.numero}: ${bloco.titulo}. ${ROTULOS[estado]}`}
-                onClick={() => router.push(`/questionario/${uuid}/${bloco.numero}`)}
+                onClick={() => ir(`/questionario/${uuid}/${bloco.numero}`)}
                 optional={
                   <Typography variant="caption" sx={{ color: CORES[estado], fontWeight: estado === "pendente" ? 700 : 400 }}>
                     {ROTULOS[estado]}
@@ -88,13 +95,15 @@ export default function QuestionarioStepper({ uuid, passoAtual, situacao, incomp
             </Step>
           );
         })}
-        <Step>
+        <Step completed={enviado}>
           <StepButton
             id={`passo-${PASSO_REVISAO}`}
             sx={BOTAO_SEM_MARGEM}
-            aria-label="Revisão e envio"
-            onClick={() => router.push(`/questionario/${uuid}/${PASSO_REVISAO}`)}
-            optional={<Typography variant="caption" sx={{ color: CORES["nao-salvo"] }}>Conferir e enviar</Typography>}
+            aria-label={enviado ? "Revisão e envio. Resposta enviada" : "Revisão e envio"}
+            onClick={() => ir(`/questionario/${uuid}/${PASSO_REVISAO}`)}
+            optional={enviado
+              ? <Typography variant="caption" sx={{ color: CORES.salvo, fontWeight: 700 }}>Enviada</Typography>
+              : <Typography variant="caption" sx={{ color: CORES["nao-salvo"] }}>Conferir e enviar</Typography>}
           >
             Revisão e envio
           </StepButton>

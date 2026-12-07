@@ -3,11 +3,15 @@ package questionario.api.dto.bloco;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import questionario.api.dto.Pendencia;
+import questionario.domain.catalogo.Catalogo;
+import questionario.domain.catalogo.Edital;
 import questionario.domain.enums.Publico;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Bloco 4: outros procedimentos em fila, fora das tabelas dos editais. Entram na quantidade total, mas não no valor
@@ -48,8 +52,26 @@ public record Bloco4Dados(
                 version, atualizadoEm);
     }
 
+    /**
+     * Procedimento que já está na tabela do edital do mesmo público (adulto ou criança) vai na parte 2 ou 3, não aqui:
+     * senão o paciente entra duas vezes no total. Só se confere com o público escolhido, porque um procedimento do
+     * edital pediátrico pode ser, para adultos, um "outro" de verdade (e vice-versa).
+     */
     @Override
     public void validarRegras() {
+        if (outros == null) return;
+        Map<String, String> erros = new LinkedHashMap<>();
+        for (int i = 0; i < outros.size(); i++) {
+            Outro o = outros.get(i);
+            if (o == null || o.publico() == null || Normaliza.vazio(o.sigtap())) continue;
+            Edital edital = o.publico() == Publico.CRIANCA ? Edital.PEDIATRICO : Edital.ADULTO;
+            String parte = edital == Edital.PEDIATRICO ? "3 (crianças)" : "2 (adultos)";
+            String campo = "outros[" + i + "].sigtap";
+            Catalogo.buscar(edital, o.sigtap().strip()).ifPresent(p -> erros.putIfAbsent(campo,
+                    "Este procedimento já está na tabela do edital (" + p.nome() + "). Informe a quantidade na parte "
+                            + parte + "."));
+        }
+        Normaliza.lancarSeHouver(erros);
     }
 
     @Override

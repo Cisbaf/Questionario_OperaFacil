@@ -74,7 +74,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<ApiErrorResponse> optimisticLock() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiErrorResponse(
-                "Este bloco foi alterado por outra pessoa. Recarregue para ver a versão mais recente.",
+                "Esta parte foi alterada por outra pessoa. Recarregue para ver a versão mais recente.",
                 null, ConflictException.VERSAO_DESATUALIZADA));
     }
 
