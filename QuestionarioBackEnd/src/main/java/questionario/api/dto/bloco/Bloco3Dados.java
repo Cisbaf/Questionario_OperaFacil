@@ -8,7 +8,7 @@ import questionario.domain.catalogo.Edital;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Bloco 3: crianças (de 4 meses a 14 anos), procedimentos do edital Opera Fácil Pediátrico. Vazio conta como zero, então não há pendência. */
+/** Bloco 3: crianças (de 4 meses a 14 anos), procedimentos do edital Opera Fácil Pediátrico. Para o envio toda linha precisa de número (0 quando não há fila). */
 public record Bloco3Dados(
         @Size(max = 100, message = "Há linhas demais") @Valid List<ItemFila> itens,
         Long version,
@@ -37,6 +37,6 @@ public record Bloco3Dados(
 
     @Override
     public List<Pendencia> pendencias() {
-        return List.of();
+        return FilaDoEdital.pendencias(3, EDITAL, itens);
     }
 }

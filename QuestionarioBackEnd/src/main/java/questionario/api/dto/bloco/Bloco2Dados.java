@@ -8,7 +8,7 @@ import questionario.domain.catalogo.Edital;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Bloco 2: adultos (maiores de 14 anos), procedimentos do edital Opera Fácil Adulto. Vazio conta como zero, então não há pendência. */
+/** Bloco 2: adultos (maiores de 14 anos), procedimentos do edital Opera Fácil Adulto. Para o envio toda linha precisa de número (0 quando não há fila). */
 public record Bloco2Dados(
         @Size(max = 100, message = "Há linhas demais") @Valid List<ItemFila> itens,
         Long version,
@@ -37,6 +37,6 @@ public record Bloco2Dados(
 
     @Override
     public List<Pendencia> pendencias() {
-        return List.of();
+        return FilaDoEdital.pendencias(2, EDITAL, itens);
     }
 }

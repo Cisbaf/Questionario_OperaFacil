@@ -1,5 +1,6 @@
 package questionario.api.dto.bloco;
 
+import questionario.api.dto.Pendencia;
 import questionario.domain.catalogo.Catalogo;
 import questionario.domain.catalogo.Edital;
 import questionario.domain.catalogo.Procedimento;
@@ -17,7 +18,7 @@ import java.util.Map;
  */
 public final class FilaDoEdital {
 
-    /** Um procedimento do edital com a quantidade informada (vazio conta como zero). */
+    /** Um procedimento do edital com a quantidade informada (vazio, só possível no rascunho, conta como zero). */
     public record Linha(Procedimento procedimento, int quantidade) {
         public BigDecimal valorTotal() {
             return procedimento.valor().multiply(BigDecimal.valueOf(quantidade));
@@ -61,6 +62,27 @@ public final class FilaDoEdital {
         }
         if (!erros.isEmpty()) throw new DadosInvalidosException(erros);
     }
+
+    /**
+     * Para o envio toda linha precisa de número, inclusive 0: assim "não tem fila" é uma resposta e não uma linha
+     * esquecida. Uma pendência só para o bloco, com quantas linhas faltam (listar 34 linhas soltas não ajuda ninguém).
+     */
+    static List<Pendencia> pendencias(int bloco, Edital edital, List<ItemFila> itens) {
+        Map<String, Integer> porSigtap = new LinkedHashMap<>();
+        if (itens != null) {
+            for (ItemFila item : itens) {
+                if (item != null && item.sigtap() != null) porSigtap.putIfAbsent(item.sigtap(), item.quantidade());
+            }
+        }
+        long faltam = Catalogo.doEdital(edital).stream().filter(p -> porSigtap.get(p.sigtap()) == null).count();
+        if (faltam == 0) return List.of();
+        String quantas = faltam == 1 ? "falta 1 linha" : "faltam " + faltam + " linhas";
+        return List.of(Pendencia.obrigatorio(bloco, CAMPO_QUANTIDADES,
+                "Preencha a quantidade de todos os procedimentos, com 0 onde não houver fila (" + quantas + ")"));
+    }
+
+    /** Campo da pendência de linhas sem quantidade (não é um campo do formulário: o front confere as linhas). */
+    public static final String CAMPO_QUANTIDADES = "quantidades";
 
     /** As linhas com o procedimento completo (nome, grupo, valor), na ordem da tabela. */
     public static List<Linha> linhas(Edital edital, List<ItemFila> itens) {

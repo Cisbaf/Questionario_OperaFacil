@@ -143,7 +143,7 @@ class BlocosApiIntegrationTest {
                 .andExpect(jsonPath("$.itens[0].sigtap").value("0407030026"))
                 .andExpect(jsonPath("$.itens[0].quantidade").value(3))
                 .andExpect(jsonPath("$.itens[?(@.sigtap=='0409040240')].quantidade").value(2))
-                .andExpect(jsonPath("$.itens[1].quantidade").doesNotExist());
+                .andExpect(jsonPath("$.itens[1].quantidade").value(0));
         salvar(id, 3, Respostas.B3).andExpect(status().isOk())
                 .andExpect(jsonPath("$.itens", hasSize(12)))
                 .andExpect(jsonPath("$.itens[0].sigtap").value("0409050083"))
@@ -216,15 +216,24 @@ class BlocosApiIntegrationTest {
     void envio() throws Exception {
         String id = iniciar();
         mvc.perform(get("/api/questionarios/" + id + "/pendencias")).andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(3)))
-                .andExpect(jsonPath("$[0].campo").value("municipio"))
-                .andExpect(jsonPath("$[1].campo").value("dataReferencia"))
-                .andExpect(jsonPath("$[2].campo").value("responsavel"));
+                .andExpect(jsonPath("$", hasSize(9)))
+                .andExpect(jsonPath("$[*].campo").value(org.hamcrest.Matchers.contains("municipio", "dataReferencia",
+                        "fonte", "responsavel", "cargoSetor", "email", "telefone", "quantidades", "quantidades")))
+                .andExpect(jsonPath("$[7].bloco").value(2))
+                .andExpect(jsonPath("$[7].mensagem").value(org.hamcrest.Matchers.containsString("faltam 34 linhas")))
+                .andExpect(jsonPath("$[8].bloco").value(3));
         mvc.perform(post("/api/questionarios/" + id + "/enviar")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ENVIO_INCOMPLETO"));
 
-        // Só o Bloco 1 é obrigatório: tabelas em branco valem como "sem fila".
+        // Linha em branco não vale como "sem fila": tem que digitar 0.
         salvar(id, 1, Respostas.B1).andExpect(status().isOk());
+        salvar(id, 2, Respostas.B2_PARCIAL).andExpect(status().isOk());
+        mvc.perform(get("/api/questionarios/" + id + "/pendencias")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].mensagem").value(org.hamcrest.Matchers.containsString("faltam 32 linhas")));
+
+        salvar(id, 2, Respostas.B2.replace("\"version\":null", "\"version\":0")).andExpect(status().isOk());
+        salvar(id, 3, Respostas.B3).andExpect(status().isOk());
         mvc.perform(post("/api/questionarios/" + id + "/enviar")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ENVIADO"))
                 .andExpect(jsonPath("$.enviadoEm").exists());
@@ -240,6 +249,8 @@ class BlocosApiIntegrationTest {
     void municipioRepetidoNaoEnviaDuasVezes() throws Exception {
         String primeiro = iniciar();
         salvar(primeiro, 1, Respostas.B1.replace("Nova Iguaçu", "Duque de Caxias")).andExpect(status().isOk());
+        salvar(primeiro, 2, Respostas.B2).andExpect(status().isOk());
+        salvar(primeiro, 3, Respostas.B3).andExpect(status().isOk());
         mvc.perform(post("/api/questionarios/" + primeiro + "/enviar")).andExpect(status().isOk());
 
         String segundo = iniciar();

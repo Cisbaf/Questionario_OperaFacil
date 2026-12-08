@@ -14,8 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Bloco 1: identificação do município. Nada é obrigatório no rascunho; o envio exige município, data de referência da
- * fila e responsável (os campos com * no formulário). O município tem que estar na lista configurada
+ * Bloco 1: identificação do município. Nada é obrigatório no rascunho; o envio exige todos os campos (a "outra fonte"
+ * só quando a fonte é OUTRA). O município tem que estar na lista configurada
  * ({@code app.levantamento.municipios}): isso é conferido no controller, que conhece a lista.
  */
 public record Bloco1Dados(
@@ -67,10 +67,14 @@ public record Bloco1Dados(
         List<Pendencia> lista = new ArrayList<>();
         Normaliza.exigir(lista, 1, "municipio", "Escolha o município", municipio);
         Normaliza.exigir(lista, 1, "dataReferencia", "Informe a data de referência da fila", dataReferencia);
-        Normaliza.exigir(lista, 1, "responsavel", "Informe o responsável pelo preenchimento", responsavel);
+        Normaliza.exigir(lista, 1, "fonte", "Escolha a fonte da informação", fonte);
         if (fonte == FonteInformacao.OUTRA) {
             Normaliza.exigir(lista, 1, "fonteOutra", "Diga qual é a outra fonte da informação", fonteOutra);
         }
+        Normaliza.exigir(lista, 1, "responsavel", "Informe o responsável pelo preenchimento", responsavel);
+        Normaliza.exigir(lista, 1, "cargoSetor", "Informe o cargo ou setor do responsável", cargoSetor);
+        Normaliza.exigir(lista, 1, "email", "Informe o e-mail para contato", email);
+        Normaliza.exigir(lista, 1, "telefone", "Informe o telefone para contato", telefone);
         return lista;
     }
 }
