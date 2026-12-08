@@ -314,6 +314,8 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
     // Erros digitados/do servidor sempre mandam; as pendências só preenchem os campos que ainda não têm erro.
     errosCampos: errosComPendencias,
     pendencias: pendenciasAtuais,
+    /** A pessoa já tentou salvar ou veio da revisão: hora de destacar o que falta. */
+    mostrarPendencias,
     conflito,
     versaoDoServidor,
     recarregarDoServidor,
@@ -339,6 +341,11 @@ export function useBlocoQuestionario<T extends object, R extends RespostaDoBloco
  */
 function pendenciaResolvidaNaTela(p: Pendencia, valores: object | null, sujo: boolean): boolean {
   if (p.tipo !== "OBRIGATORIO" || !valores) return false;
+  // Partes 2 e 3: a pendência é do bloco inteiro e some quando nenhuma linha da tela está em branco.
+  if (p.campo === "quantidades") {
+    const itens = (valores as { itens?: { quantidade: string }[] }).itens;
+    return Array.isArray(itens) && itens.every((i) => i.quantidade.trim() !== "");
+  }
   if (p.campo.includes("[")) return sujo;
   const valor = (valores as Record<string, unknown>)[p.campo];
   if (valor === null || valor === undefined) return false;

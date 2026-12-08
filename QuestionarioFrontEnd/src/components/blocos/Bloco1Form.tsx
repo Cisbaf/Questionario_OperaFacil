@@ -132,7 +132,7 @@ export default function Bloco1Form() {
   return (
     <BlocoLayout numero={1} motor={motor}>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Campos com <Box component="span" sx={{ color: "primary.main", fontWeight: 700 }}>*</Box> são obrigatórios para o envio.
+        Todos os campos são obrigatórios para o envio.
       </Typography>
       <Box sx={{ display: "grid", gap: 3, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
         <TextField select label="Município" required {...campo("municipio")}
@@ -149,25 +149,27 @@ export default function Bloco1Form() {
           helperText={errosCampos.dataReferencia ?? "Dia em que os números foram levantados."}
         />
         <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
-          <TextField select label="Fonte da informação" {...campo("fonte")}>
+          <TextField select label="Fonte da informação" required {...campo("fonte")}>
             <MenuItem value=""><em>Selecione</em></MenuItem>
             {FONTES_INFORMACAO.map((f) => <MenuItem key={f.valor} value={f.valor}>{f.rotulo}</MenuItem>)}
           </TextField>
         </Box>
         {valores?.fonte === "OUTRA" && (
           <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
-            <TextField label="Qual é a outra fonte?" {...campo("fonteOutra")} />
+            <TextField label="Qual é a outra fonte?" required {...campo("fonteOutra")} />
           </Box>
         )}
         <TextField label="Responsável pelo preenchimento" required {...campo("responsavel")} />
-        <TextField label="Cargo ou setor" placeholder="Ex.: Coordenação de Regulação" {...campo("cargoSetor")} />
+        <TextField label="Cargo ou setor" required placeholder="Ex.: Coordenação de Regulação" {...campo("cargoSetor")} />
         <TextField
           label="E-mail para contato"
+          required
           {...campo("email")}
           slotProps={{ htmlInput: { maxLength: 150, inputMode: "email", autoComplete: "email" } }}
         />
         <TextField
           label="Telefone"
+          required
           {...campo("telefone", 30)}
           onChange={(e) => alterar((atual) => ({ ...atual, telefone: e.target.value.replace(/[^0-9 ()+-]/g, "") }))}
           slotProps={{ htmlInput: { maxLength: 30, inputMode: "tel", autoComplete: "tel" } }}

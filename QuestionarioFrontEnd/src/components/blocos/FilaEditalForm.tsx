@@ -32,6 +32,9 @@ export function validarFila(v: FilaValores): Record<string, string> {
   return erros;
 }
 
+/** Linhas ainda em branco: para enviar, toda linha precisa de número (0 quando não há fila). */
+export const linhasEmBranco = (v: FilaValores) => v.itens.filter((i) => i.quantidade.trim() === "").length;
+
 /** Pacientes e valor do que está digitado agora (vazio = zero). */
 export function somar(edital: EditalCatalogo, v: FilaValores): { pacientes: number; valor: number } {
   const qtd = new Map(v.itens.map((i) => [i.sigtap, numeroOuNulo(i.quantidade, "inteiro") ?? 0]));
@@ -58,13 +61,14 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
     uuid, numero, deServidor: deServidorFila, paraServidor: paraServidorFila, validar: validarFila,
     aoSalvar: () => void recarregarQuestionario(),
   });
-  const { valores: v, alterar, errosCampos: e } = motor;
+  const { valores: v, alterar, errosCampos: e, mostrarPendencias } = motor;
   const tabela = catalogo?.[edital] ?? null;
 
   const mudar = (sigtap: string, texto: string) =>
     alterar((atual) => ({ itens: atual.itens.map((i) => (i.sigtap === sigtap ? { ...i, quantidade: filtrarNumero(texto, "inteiro") } : i)) }));
 
   const totais = tabela && v ? somar(tabela, v) : null;
+  const emBranco = v ? linhasEmBranco(v) : 0;
 
   return (
     <BlocoLayout numero={numero} motor={motor}>
@@ -102,6 +106,8 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                       const q = numeroOuNulo(texto, "inteiro") ?? 0;
                       // Número alto não impede de salvar, mas pede para conferir (um zero a mais muda o total do consórcio).
                       const alto = !erro && q >= INTEIRO_ALTO;
+                      // Linha em branco só fica vermelha depois que a pessoa tentou salvar ou veio da revisão.
+                      const faltando = mostrarPendencias && texto.trim() === "";
                       return (
                         <TableRow key={p.sigtap} hover>
                           <TableCell sx={{ color: "text.secondary", fontSize: 13, whiteSpace: "nowrap", ...SO_TELA_LARGA }}>{p.sigtapFormatado}</TableCell>
@@ -117,12 +123,11 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
                             <TextField
                               size="small"
                               value={texto}
-                              placeholder="0"
                               onChange={(ev) => mudar(p.sigtap, ev.target.value)}
-                              error={Boolean(erro)}
-                              helperText={erro ?? (alto ? "Número alto: confira" : undefined)}
+                              error={Boolean(erro) || faltando}
+                              helperText={erro ?? (faltando ? "Sem fila? Digite 0" : alto ? "Número alto: confira" : undefined)}
                               slotProps={{
-                                formHelperText: alto ? { sx: { color: "warning.dark", fontWeight: 600, mx: 0, textAlign: "right" } } : undefined,
+                                formHelperText: faltando ? { sx: { mx: 0, textAlign: "right", whiteSpace: "nowrap" } } : alto ? { sx: { color: "warning.dark", fontWeight: 600, mx: 0, textAlign: "right" } } : undefined,
                                 htmlInput: {
                                   inputMode: "numeric", maxLength: 10, style: { textAlign: "right" },
                                   "aria-label": `Quantidade em fila: ${p.nome}`,
@@ -151,9 +156,15 @@ export default function FilaEditalForm({ numero, edital, rotuloTotal }: Props) {
               sx={{
                 position: "sticky", bottom: 0, zIndex: 2, bgcolor: "background.paper", borderTop: 3, borderColor: "secondary.main",
                 py: { xs: 1, sm: 1.5 }, px: { xs: 1, sm: 2 }, display: "flex", justifyContent: { xs: "space-between", sm: "flex-end" },
-                gap: { xs: 1, sm: 3 }, alignItems: "baseline",
+                gap: { xs: 1, sm: 3 }, alignItems: "baseline", flexWrap: "wrap",
               }}
             >
+              {emBranco > 0 && (
+                <Typography data-testid="linhas-em-branco" sx={{ fontWeight: 700, fontSize: { xs: 12, sm: 14 }, color: "warning.dark", mr: { sm: "auto" } }}>
+                  {emBranco === 1 ? "Falta 1 linha" : `Faltam ${emBranco} linhas`}
+                  <Box component="span" sx={{ display: { xs: "none", md: "inline" }, fontWeight: 400 }}> (digite 0 onde não houver fila)</Box>
+                </Typography>
+              )}
               <Typography sx={{ fontWeight: 700, fontSize: { xs: 13, sm: 16 } }}>
                 {rotuloTotal}: <Box component="span" sx={{ color: "primary.main", fontSize: { xs: 16, sm: 20 } }}>{formatarInteiro(totais.pacientes)}</Box>
               </Typography>

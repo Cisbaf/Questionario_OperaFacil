@@ -150,10 +150,10 @@ export default function RevisaoEnvio() {
             Os valores somam apenas os procedimentos dos editais, pela tabela do CISBAF. Os procedimentos informados em
             &ldquo;Outros&rdquo; entram na quantidade, mas não no valor.
           </Typography>
-          {!enviado && respostas.totais.total === 0 && (
+          {!enviado && pendencias.length === 0 && respostas.totais.total === 0 && (
             <Alert severity="info" sx={{ mt: 2 }} data-testid="aviso-sem-fila">
-              Nenhum paciente foi informado. Se o município realmente não tem fila nestes procedimentos, pode enviar
-              assim; se não, volte às partes 2, 3 e 4 e preencha as quantidades.
+              Todas as quantidades estão em 0. Se o município realmente não tem fila nestes procedimentos, pode enviar
+              assim; se não, volte às partes 2, 3 e 4 e corrija as quantidades.
             </Alert>
           )}
         </Box>

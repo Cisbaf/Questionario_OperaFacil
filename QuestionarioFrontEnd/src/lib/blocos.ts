@@ -10,14 +10,14 @@ export const BLOCOS: InfoBloco[] = [
     numero: 2, titulo: "Adultos (maiores de 14 anos)",
     descricao: "Procedimentos do Edital de Chamamento Público nº 005/2025 (Opera Fácil Adulto).",
     introducao: [
-      "Preencha só a coluna Quantidade; deixe em branco ou com zero quando não houver pacientes em fila. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente (quantidade × valor unitário).",
+      "Preencha a coluna Quantidade em todas as linhas. Quando não houver fila para o procedimento, digite 0: linha em branco não permite enviar. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente (quantidade × valor unitário).",
     ],
   },
   {
     numero: 3, titulo: "Crianças (de 4 meses a 14 anos)",
     descricao: "Procedimentos do edital de cirurgias pediátricas eletivas (Opera Fácil Pediátrico).",
     introducao: [
-      "Preencha só a coluna Quantidade; deixe em branco ou com zero quando não houver pacientes em fila. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente (quantidade × valor unitário). Conte aqui só crianças de 4 meses a 14 anos; quem tem mais de 14 anos entra na parte 2.",
+      "Preencha a coluna Quantidade em todas as linhas. Quando não houver fila para o procedimento, digite 0: linha em branco não permite enviar. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente (quantidade × valor unitário). Conte aqui só crianças de 4 meses a 14 anos; quem tem mais de 14 anos entra na parte 2.",
     ],
   },
   {

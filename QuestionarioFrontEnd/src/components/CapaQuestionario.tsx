@@ -72,8 +72,8 @@ export function InstrucoesDoQuestionario() {
         </li>
         <li>
           <Typography>
-            Nas tabelas, preencha só a coluna <strong>Quantidade</strong>. Deixe em branco ou com zero quando não houver
-            pacientes em fila. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente.
+            Nas tabelas, preencha a coluna <strong>Quantidade</strong> em <strong>todas</strong> as linhas. Quando não
+            houver fila para o procedimento, digite <strong>0</strong>: linha em branco não permite enviar. O valor unitário é o da tabela do edital, e o valor total é calculado automaticamente.
           </Typography>
         </li>
         <li>
